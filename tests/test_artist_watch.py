@@ -1,6 +1,6 @@
 """Tests for Artist Watch: watching a YouTube Music artist's discography
-and auto-downloading new releases (downtify/monitor.py:check_artist plus
-the URL resolution in downtify/api.py).
+and auto-downloading new releases (downtify/monitor/core.py:check_artist plus
+the URL resolution in downtify/web/routes/monitor.py).
 
 All offline — the discography/tracklist providers and the downloader are
 faked.
@@ -9,12 +9,19 @@ faked.
 from __future__ import annotations
 
 import asyncio
-import sqlite3
+import hashlib
 
 import pytest
 from fastapi import HTTPException
+from mutagen.id3 import ID3, TALB, TIT2, TPE1, TRCK
 
-from downtify import api, monitor
+from downtify.core.db.core import Database
+from downtify.metadata import musicbrainz, spotify
+from downtify.monitor import core as monitor
+from downtify.monitor import retry_backoff
+from downtify.sources import providers
+from downtify.web.routes import monitor as monitor_routes
+from tests.db.helpers import execute
 
 CHANNEL_ID = 'UCartist000000000000000'
 
@@ -47,7 +54,23 @@ class _FakeDownloader:
         if song['song_id'] in self.fail_song_ids:
             raise RuntimeError('boom')
         self.calls.append(song['song_id'])
-        return f'{song["song_id"]}.mp3'
+        filename = f'{song["album_name"]}/{song["song_id"]}.mp3'
+        path = self.download_dir / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tags = ID3()
+        tags.add(TIT2(encoding=3, text=[song['name']]))
+        tags.add(TALB(encoding=3, text=[song['album_name']]))
+        tags.add(TPE1(encoding=3, text=song['artists']))
+        tags.add(TRCK(encoding=3, text=[str(song['track_number'])]))
+        tags.save(path)
+        # Header-readable MPEG frames: tag-only files must not count as audio.
+        # Full decoding belongs to the audio/replacement integration tests.
+        with path.open('ab') as stream:
+            payload = (hashlib.sha256(song['song_id'].encode()).digest() * 13)[
+                :413
+            ]
+            stream.write((b'\xff\xfb\x90\x64' + payload) * 4)
+        return filename
 
 
 def _db(tmp_path) -> monitor.PlaylistMonitorDB:
@@ -172,7 +195,15 @@ def test_release_is_retried_when_a_track_fails(monkeypatch, tmp_path):
     assert db.get_seen_album_ids(pl.id) == set()
 
     retry = _FakeDownloader(tmp_path)
-    assert _run_check(pl, db, retry) == 1
+    # Right away, the song that just failed waits for its next try
+    # (downtify/monitor/retry_backoff.py); the release stays unfinished.
+    assert _run_check(pl, db, retry) == 0
+    assert retry.calls == []
+    assert db.get_seen_album_ids(pl.id) == set()
+
+    # Check now tries it anyway.
+    with retry_backoff.every_failure():
+        assert _run_check(pl, db, retry) == 1
     # Only the track that failed is retried; the one that succeeded is
     # skipped via the per-track record.
     assert retry.calls == ['t2']
@@ -270,8 +301,10 @@ def test_existing_database_without_kind_column_is_migrated(tmp_path):
     """A database created before Artist Watch must keep working, with its
     existing rows treated as playlist watches."""
     path = tmp_path / 'old.db'
-    conn = sqlite3.connect(path)
-    conn.executescript("""
+    seed = Database.sqlite(path)
+    execute(
+        seed,
+        """
         CREATE TABLE monitored_playlists (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             spotify_id TEXT NOT NULL UNIQUE,
@@ -282,15 +315,15 @@ def test_existing_database_without_kind_column_is_migrated(tmp_path):
             last_checked TEXT,
             last_track_count INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL
-        );
-    """)
-    conn.execute(
+        )
+    """,
+    )
+    execute(
+        seed,
         'INSERT INTO monitored_playlists '
         '(spotify_id, name, url, interval_minutes, enabled, created_at) '
-        "VALUES ('old1', 'Legacy', 'url', 60, 1, '2026-01-01T00:00:00+00:00')"
+        "VALUES ('old1', 'Legacy', 'url', 60, 1, '2026-01-01T00:00:00+00:00')",
     )
-    conn.commit()
-    conn.close()
 
     db = monitor.PlaylistMonitorDB(path)
     rows = db.list_playlists()
@@ -315,15 +348,30 @@ def test_seen_albums_are_scoped_per_watch(tmp_path):
 
 
 def _resolve(url):
-    return asyncio.run(api._resolve_watch_target(url))
+    return asyncio.run(monitor_routes._resolve_watch_target(url))
+
+
+@pytest.mark.parametrize(
+    'url',
+    [
+        'https://open.spotify.com/user/drake',
+        'https://open.spotify.com/intl-de/user/drake?si=1',
+        'spotify:user:drake',
+    ],
+)
+def test_resolve_explains_a_spotify_user_link(url):
+    with pytest.raises(HTTPException) as err:
+        _resolve(url)
+    assert err.value.status_code == 400
+    assert 'user link' in err.value.detail
 
 
 def test_resolve_spotify_artist_url_maps_to_youtube_channel(monkeypatch):
     monkeypatch.setattr(
-        api.spotify, 'artist_name_from_id', lambda artist_id: 'Test Artist'
+        spotify, 'artist_name_from_id', lambda artist_id: 'Test Artist'
     )
     monkeypatch.setattr(
-        api.providers,
+        providers,
         'search_artists',
         lambda query, limit: [
             {'name': 'Test Artist Tribute', 'artist_id': 'UCwrong'},
@@ -339,31 +387,66 @@ def test_resolve_spotify_artist_url_maps_to_youtube_channel(monkeypatch):
     assert name == 'Test Artist'
 
 
-def test_resolve_spotify_artist_falls_back_to_first_result(monkeypatch):
+def test_resolve_spotify_artist_does_not_guess_first_result(monkeypatch):
+    # Nor does MusicBrainz link the Spotify page to anyone.
+    monkeypatch.setattr(musicbrainz, 'artist_id_for_spotify', lambda _id: '')
     monkeypatch.setattr(
-        api.spotify, 'artist_name_from_id', lambda artist_id: 'Test Artist'
+        spotify, 'artist_name_from_id', lambda artist_id: 'Test Artist'
     )
     monkeypatch.setattr(
-        api.providers,
+        providers,
         'search_artists',
         lambda query, limit: [
             {'name': 'Close Enough', 'artist_id': 'UCfirst'}
         ],
     )
+    with pytest.raises(HTTPException) as exc:
+        _resolve('https://open.spotify.com/artist/0TnOYISbd1XYRBk9myaseg')
+    assert exc.value.status_code == 409
+    assert 'No YouTube Music artist is named exactly' in exc.value.detail
+
+
+def test_resolve_spotify_artist_namesakes_follow_the_best_match(monkeypatch):
+    monkeypatch.setattr(
+        spotify, 'artist_name_from_id', lambda artist_id: 'Test Artist'
+    )
+    monkeypatch.setattr(
+        providers,
+        'search_artists',
+        lambda query, limit: [
+            {'name': 'Test Artist', 'artist_id': CHANNEL_ID},
+            {'name': 'Test Artist', 'artist_id': 'UCnamesake'},
+        ],
+    )
+    _kind, key, _name = _resolve(
+        'https://open.spotify.com/artist/0TnOYISbd1XYRBk9myaseg'
+    )
+    assert key == CHANNEL_ID
+
+
+def test_resolve_spotify_artist_ignores_case_and_slashes(monkeypatch):
+    monkeypatch.setattr(
+        spotify, 'artist_name_from_id', lambda artist_id: 'AC/DC'
+    )
+    monkeypatch.setattr(
+        providers,
+        'search_artists',
+        lambda query, limit: [{'name': 'acdc', 'artist_id': CHANNEL_ID}],
+    )
     _kind, key, name = _resolve(
         'https://open.spotify.com/artist/0TnOYISbd1XYRBk9myaseg'
     )
-    assert key == 'UCfirst'
-    assert name == 'Close Enough'
+    assert key == CHANNEL_ID
+    assert name == 'acdc'
 
 
 def test_resolve_spotify_artist_with_no_match_is_404(monkeypatch):
+    # Nor does MusicBrainz link the Spotify page to anyone.
+    monkeypatch.setattr(musicbrainz, 'artist_id_for_spotify', lambda _id: '')
     monkeypatch.setattr(
-        api.spotify, 'artist_name_from_id', lambda artist_id: 'Nobody'
+        spotify, 'artist_name_from_id', lambda artist_id: 'Nobody'
     )
-    monkeypatch.setattr(
-        api.providers, 'search_artists', lambda query, limit: []
-    )
+    monkeypatch.setattr(providers, 'search_artists', lambda query, limit: [])
     with pytest.raises(HTTPException) as exc:
         _resolve('https://open.spotify.com/artist/0TnOYISbd1XYRBk9myaseg')
     assert exc.value.status_code == 404
@@ -371,10 +454,10 @@ def test_resolve_spotify_artist_with_no_match_is_404(monkeypatch):
 
 def test_resolve_youtube_artist_url(monkeypatch):
     monkeypatch.setattr(
-        api.providers, 'parse_youtube_url', lambda url: ('artist', CHANNEL_ID)
+        providers, 'parse_youtube_url', lambda url: ('artist', CHANNEL_ID)
     )
     monkeypatch.setattr(
-        api.providers,
+        providers,
         'artist_info_from_channel_id',
         lambda channel_id: {'name': 'Test Artist'},
     )
@@ -390,7 +473,7 @@ def test_resolve_youtube_artist_url(monkeypatch):
 
 def test_resolve_spotify_playlist_url_still_works(monkeypatch):
     monkeypatch.setattr(
-        api.spotify,
+        spotify,
         'playlist_info_and_tracks',
         lambda pid: ('My Playlist', []),
     )
@@ -403,14 +486,14 @@ def test_resolve_spotify_playlist_url_still_works(monkeypatch):
 
 
 def test_resolve_rejects_unsupported_url(monkeypatch):
-    monkeypatch.setattr(api.providers, 'parse_youtube_url', lambda url: None)
+    monkeypatch.setattr(providers, 'parse_youtube_url', lambda url: None)
     with pytest.raises(HTTPException) as exc:
         _resolve('https://example.com/not-music')
     assert exc.value.status_code == 400
 
 
 def test_resolve_rejects_spotify_track_url(monkeypatch):
-    monkeypatch.setattr(api.providers, 'parse_youtube_url', lambda url: None)
+    monkeypatch.setattr(providers, 'parse_youtube_url', lambda url: None)
     with pytest.raises(HTTPException) as exc:
         _resolve('https://open.spotify.com/track/3C0nOe05EIt1390bVABLyN')
     assert exc.value.status_code == 400
@@ -626,8 +709,10 @@ def test_to_dict_lists_release_types_and_hides_the_baseline_flag(tmp_path):
 
 def test_an_old_database_gets_the_new_columns(tmp_path):
     path = tmp_path / 'monitor.db'
-    conn = sqlite3.connect(path)
-    conn.executescript("""
+    seed = Database.sqlite(path)
+    execute(
+        seed,
+        """
         CREATE TABLE monitored_playlists (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             spotify_id TEXT NOT NULL UNIQUE,
@@ -639,12 +724,14 @@ def test_an_old_database_gets_the_new_columns(tmp_path):
             last_track_count INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL,
             kind TEXT NOT NULL DEFAULT 'playlist'
-        );
-        INSERT INTO monitored_playlists (spotify_id, name, url, created_at,
-            kind) VALUES ('UCold', 'Old', 'u', '2026-01-01', 'artist');
-    """)
-    conn.commit()
-    conn.close()
+        )
+    """,
+    )
+    execute(
+        seed,
+        'INSERT INTO monitored_playlists (spotify_id, name, url, created_at, '
+        "kind) VALUES ('UCold', 'Old', 'u', '2026-01-01', 'artist')",
+    )
 
     pl = monitor.PlaylistMonitorDB(path).get_by_spotify_id('UCold')
 

@@ -1,4 +1,4 @@
-// What admins hide from users (downtify/library_visibility.py): the items
+// What admins hide from users (downtify/library/visibility.py): the items
 // the API takes, what a menu or selection offers, and the local update
 // that follows a change. Pure, so it's unit-testable.
 
@@ -51,9 +51,13 @@ function matches(track, item) {
   if (item.kind === 'track') return track.file === item.file
   const artist = groupingArtistName(track)
   if (item.kind === 'album') {
+    // The album as the Library groups it (a compilation by "Various
+    // Artists"), or as rules made before that keyed it.
+    const key = albumKey(item.artist, item.title)
     return (
       Boolean(track.album) &&
-      albumKey(artist, track.album) === albumKey(item.artist, item.title)
+      (albumKey(track.albumArtist, track.album) === key ||
+        albumKey(artist, track.album) === key)
     )
   }
   return artistKey(artist) === artistKey(item.name)

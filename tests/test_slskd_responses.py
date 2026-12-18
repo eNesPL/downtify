@@ -1,7 +1,6 @@
-from pathlib import Path
 from typing import Any
 
-from downtify.slskd_provider import (
+from downtify.sources.slskd import (
     SlskdClient,
     _collect_matching_files,
     _contains_keyword,
@@ -11,6 +10,7 @@ from downtify.slskd_provider import (
     _match_min_score,
     _paths_match,
     _rank_slskd_candidates,
+    _select_download_candidates,
     _slskd_search_queries,
     _slskd_transfer_progress_pct,
     _title_in_basename,
@@ -32,14 +32,17 @@ def test_flatten_slskd_responses_attaches_username_to_files():
     assert rows[0]['filename'] == 'Artist - Track.mp3'
 
 
-def test_slskd_search_queries_prefers_title_dash_artist():
+def test_slskd_search_queries_are_plain_words_artist_first():
+    # Peers match whole words split at punctuation: "WE'RE" is "WE RE",
+    # with "WERE" as a second try for files named without the apostrophe.
     queries = _slskd_search_queries({
         'artists': ['4D4M'],
         'name': "YOU KNOW WHERE WE'RE GOING - Hardstyle Bass Bounce Edition",
         'album_name': "YOU KNOW WHERE WE'RE GOING",
     })
-    assert queries[0] == 'YOU KNOW WHERE WERE GOING - 4D4M'
-    assert 'YOU KNOW WHERE WERE GOING' in queries
+    assert queries[0] == '4D4M YOU KNOW WHERE WE RE GOING'
+    assert '4D4M YOU KNOW WHERE WERE GOING' in queries
+    assert 'YOU KNOW WHERE WE RE GOING' in queries
 
 
 def test_slskd_search_queries_include_full_and_short_radio_mix():
@@ -47,9 +50,9 @@ def test_slskd_search_queries_include_full_and_short_radio_mix():
         'artists': ['Y:K'],
         'name': 'Loud Enough - Radio Mix',
     })
-    assert queries[0] == 'Loud Enough - Y:K'
-    assert 'Loud Enough - Radio Mix - Y:K' in queries
-    assert 'Y:K Loud Enough - Radio Mix' in queries
+    assert queries[0] == 'Y K Loud Enough'
+    assert 'Y K Loud Enough Radio Mix' in queries
+    assert 'Loud Enough' in queries
 
 
 def test_rank_accepts_radio_mix_filename_for_radio_mix_track():
@@ -108,6 +111,229 @@ def test_collect_matching_files_skips_wrong_extension_and_keywords():
     assert len(matches) == 1
     assert 'DRAMA KING.mp3' in matches[0]['filename']
     assert matches[0]['match_score'] >= _match_min_score({})
+
+
+def test_select_candidates_keeps_score_first_by_default():
+    candidates = [
+        {'filename': 'Artist - Track.flac', 'match_score': 8},
+        {'filename': 'Artist - Track.m4a', 'match_score': 10},
+        {'filename': 'Artist - Track.mp3', 'match_score': 9},
+    ]
+
+    selected = _select_download_candidates(
+        candidates,
+        {
+            'extensions': ['flac', 'mp3'],
+            'min_bitrate': 0,
+            'download_attempts': 5,
+        },
+    )
+
+    assert [row['filename'] for row in selected] == [
+        'Artist - Track.m4a',
+        'Artist - Track.mp3',
+        'Artist - Track.flac',
+    ]
+
+
+def test_select_candidates_uses_strict_format_tiers_and_per_tier_limit():
+    candidates = [
+        {'filename': 'Artist - Track (1).mp3', 'match_score': 10},
+        {'filename': 'Artist - Track (2).mp3', 'match_score': 9},
+        {'filename': 'Artist - Track (3).mp3', 'match_score': 8},
+        {'filename': 'Artist - Track (1).flac', 'match_score': 7},
+        {'filename': 'Artist - Track (2).flac', 'match_score': 6},
+        {'filename': 'Artist - Track (3).flac', 'match_score': 5},
+    ]
+
+    selected = _select_download_candidates(
+        candidates,
+        {
+            'extensions': ['flac', 'mp3'],
+            'strict_format_priority': True,
+            'download_attempts': 2,
+            'min_bitrate': 0,
+        },
+    )
+
+    assert [row['filename'] for row in selected] == [
+        'Artist - Track (1).flac',
+        'Artist - Track (2).flac',
+        'Artist - Track (1).mp3',
+        'Artist - Track (2).mp3',
+    ]
+
+
+def test_select_candidates_strict_minimum_bitrate_applies_to_lossy_formats():
+    candidates = [
+        {
+            'filename': 'Artist - Track.flac',
+            'match_score': 5,
+            'bitRate': 900,
+        },
+        {
+            'filename': 'Artist - Track (256).mp3',
+            'match_score': 10,
+            'bitRate': 256,
+        },
+        {
+            'filename': 'Artist - Track (320).mp3',
+            'match_score': 9,
+            'bitRate': 320,
+        },
+        {
+            'filename': 'Artist - Track (unknown).mp3',
+            'match_score': 8,
+        },
+    ]
+
+    selected = _select_download_candidates(
+        candidates,
+        {
+            'extensions': ['flac', 'mp3'],
+            'strict_format_priority': True,
+            'download_attempts': 5,
+            'min_bitrate': 320,
+        },
+    )
+
+    assert [row['filename'] for row in selected] == [
+        'Artist - Track.flac',
+        'Artist - Track (320).mp3',
+    ]
+
+
+def test_select_candidates_can_whitelist_extensions():
+    candidates = [
+        {'filename': 'Artist - Track.m4a', 'match_score': 10},
+        {'filename': 'Artist - Track.mp3', 'match_score': 8},
+    ]
+
+    selected = _select_download_candidates(
+        candidates,
+        {
+            'extensions': ['flac', 'mp3'],
+            'extensions_whitelist': True,
+            'min_bitrate': 0,
+            'download_attempts': 5,
+        },
+    )
+
+    assert [row['filename'] for row in selected] == ['Artist - Track.mp3']
+
+
+def _lossy_candidates() -> list[dict[str, Any]]:
+    return [
+        {'filename': 'A - T (128).mp3', 'match_score': 10, 'bitRate': 128},
+        {'filename': 'A - T (unknown).mp3', 'match_score': 10},
+        {'filename': 'A - T (256).mp3', 'match_score': 10, 'bitRate': 256},
+        {'filename': 'A - T (320).mp3', 'match_score': 8, 'bitRate': 320},
+        {'filename': 'A - T (alac).m4a', 'match_score': 9, 'bitRate': 900},
+        {'filename': 'A - T (aac).m4a', 'match_score': 9, 'bitRate': 192},
+        {'filename': 'A - T.flac', 'match_score': 10, 'bitRate': 900},
+    ]
+
+
+def _names(selected: list[dict[str, Any]]) -> list[str]:
+    return [row['filename'] for row in selected]
+
+
+def test_select_candidates_ignores_fine_tune_while_advanced_is_off():
+    settings = {
+        'extensions': ['mp3', 'm4a'],
+        'extensions_whitelist': True,
+        'min_bitrate': 224,
+        'download_attempts': 10,
+        'unknown_bitrate': 'reject',
+        'format_min_bitrate': {'m4a': 128},
+        'max_bitrate': 400,
+        'prefer_bitrate': True,
+    }
+
+    assert _names(
+        _select_download_candidates(_lossy_candidates(), settings)
+    ) == [
+        'A - T (256).mp3',
+        'A - T (unknown).mp3',
+        'A - T (alac).m4a',
+        'A - T (320).mp3',
+    ]
+
+
+def test_select_candidates_can_allow_unknown_bitrate_in_strict_mode():
+    selected = _select_download_candidates(
+        _lossy_candidates(),
+        {
+            'extensions': ['mp3'],
+            'extensions_whitelist': True,
+            'strict_format_priority': True,
+            'min_bitrate': 224,
+            'download_attempts': 5,
+            'advanced': True,
+            'unknown_bitrate': 'allow',
+        },
+    )
+
+    assert _names(selected) == [
+        'A - T (256).mp3',
+        'A - T (unknown).mp3',
+        'A - T (320).mp3',
+    ]
+
+
+def test_select_candidates_can_reject_unknown_bitrate_without_strict():
+    selected = _select_download_candidates(
+        _lossy_candidates(),
+        {
+            'extensions': ['mp3'],
+            'extensions_whitelist': True,
+            'min_bitrate': 224,
+            'download_attempts': 5,
+            'advanced': True,
+            'unknown_bitrate': 'reject',
+        },
+    )
+
+    assert _names(selected) == ['A - T (256).mp3', 'A - T (320).mp3']
+
+
+def test_select_candidates_per_format_floor_and_max_bitrate():
+    selected = _select_download_candidates(
+        _lossy_candidates(),
+        {
+            'extensions': ['mp3', 'm4a'],
+            'extensions_whitelist': True,
+            'strict_format_priority': True,
+            'min_bitrate': 256,
+            'download_attempts': 5,
+            'advanced': True,
+            'format_min_bitrate': {'m4a': 160},
+            'max_bitrate': 400,
+        },
+    )
+
+    assert _names(selected) == [
+        'A - T (256).mp3',
+        'A - T (320).mp3',
+        'A - T (aac).m4a',
+    ]
+
+
+def test_select_candidates_prefer_bitrate_tries_highest_first():
+    selected = _select_download_candidates(
+        _lossy_candidates(),
+        {
+            'extensions': ['mp3'],
+            'extensions_whitelist': True,
+            'strict_format_priority': True,
+            'min_bitrate': 224,
+            'download_attempts': 5,
+            'advanced': True,
+            'prefer_bitrate': True,
+        },
+    )
+
+    assert _names(selected) == ['A - T (320).mp3', 'A - T (256).mp3']
 
 
 def test_rank_accepts_title_and_artist_from_parent_folders():
@@ -518,6 +744,10 @@ def test_download_from_slskd_retries_when_tags_mismatch(monkeypatch, tmp_path):
             return True
 
         @staticmethod
+        def server_state() -> None:
+            return None
+
+        @staticmethod
         def start_search(query: str) -> str:
             return 'search-1'
 
@@ -557,38 +787,28 @@ def test_download_from_slskd_retries_when_tags_mismatch(monkeypatch, tmp_path):
         return path == good
 
     monkeypatch.setattr(
-        'downtify.slskd_provider.SlskdClient',
+        'downtify.sources.slskd.SlskdClient',
         lambda settings: FakeClient(),
     )
     monkeypatch.setattr(
-        'downtify.slskd_provider._rank_slskd_candidates',
+        'downtify.sources.slskd._rank_slskd_candidates',
         lambda song, responses, settings=None: list(candidates),
     )
     monkeypatch.setattr(
-        'downtify.slskd_provider._select_download_candidates',
+        'downtify.sources.slskd._select_download_candidates',
         lambda ranked, settings: ranked,
     )
     monkeypatch.setattr(
-        'downtify.slskd_provider._search_roots',
+        'downtify.sources.slskd._search_roots',
         lambda settings, client: [tmp_path],
     )
     monkeypatch.setattr(
-        'downtify.slskd_provider._wait_for_slskd_file', fake_wait
+        'downtify.sources.slskd._wait_for_slskd_file', fake_wait
     )
     monkeypatch.setattr(
-        'downtify.slskd_provider.verify_downloaded_file_matches_spotify',
+        'downtify.sources.slskd.verify_downloaded_file_matches_spotify',
         fake_verify,
     )
-    removed: list[Path] = []
-
-    def _record_discard(path: Path) -> None:
-        removed.append(path)
-
-    monkeypatch.setattr(
-        'downtify.slskd_provider._discard_mismatched_download',
-        _record_discard,
-    )
-
     settings = {
         'enabled': True,
         'base_url': 'https://slskd.example',
@@ -602,7 +822,7 @@ def test_download_from_slskd_retries_when_tags_mismatch(monkeypatch, tmp_path):
         settings,
     )
     assert result == good
-    assert bad in removed
+    assert bad.is_file()
 
 
 def test_download_from_slskd_tries_next_candidate_on_failure(
@@ -637,6 +857,10 @@ def test_download_from_slskd_tries_next_candidate_on_failure(
         @staticmethod
         def can_connect() -> bool:
             return True
+
+        @staticmethod
+        def server_state() -> None:
+            return None
 
         @staticmethod
         def start_search(query: str) -> str:
@@ -678,23 +902,23 @@ def test_download_from_slskd_tries_next_candidate_on_failure(
         return None
 
     monkeypatch.setattr(
-        'downtify.slskd_provider.SlskdClient',
+        'downtify.sources.slskd.SlskdClient',
         lambda settings: FakeClient(),
     )
     monkeypatch.setattr(
-        'downtify.slskd_provider._rank_slskd_candidates',
+        'downtify.sources.slskd._rank_slskd_candidates',
         lambda song, responses, settings=None: list(candidates),
     )
     monkeypatch.setattr(
-        'downtify.slskd_provider._select_download_candidates',
+        'downtify.sources.slskd._select_download_candidates',
         lambda ranked, settings: ranked,
     )
     monkeypatch.setattr(
-        'downtify.slskd_provider._search_roots',
+        'downtify.sources.slskd._search_roots',
         lambda settings, client: [tmp_path],
     )
     monkeypatch.setattr(
-        'downtify.slskd_provider._wait_for_slskd_file', fake_wait
+        'downtify.sources.slskd._wait_for_slskd_file', fake_wait
     )
 
     settings = {

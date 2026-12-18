@@ -1,16 +1,19 @@
 from unittest.mock import MagicMock, patch
 
-from downtify.library_catalog import LibraryContext
-from downtify.library_delete import TagMismatchDeleteContext
-from downtify.navidrome import (
+import pytest
+
+from downtify.integrations import navidrome
+from downtify.integrations.navidrome import (
     NavidromeClient,
     _effective_navidrome_settings,
     _path_matches,
     _songs_for_playlist_sync,
     sync_playlist_to_navidrome,
 )
-from downtify.navidrome_index import NavidromeIndex
-from downtify.track_tag_match import spotify_aligns_with_file_tags
+from downtify.integrations.navidrome_index import NavidromeIndex
+from downtify.library.catalog import LibraryContext
+from downtify.library.delete import TagMismatchDeleteContext
+from downtify.tagging.track_tag_match import spotify_aligns_with_file_tags
 
 
 def _route_mock_get(responses: dict[str, MagicMock]):
@@ -230,6 +233,98 @@ def test_search_song_id_matches_title_and_artist():
     assert sid == 'song-1'
 
 
+def test_search_song_id_finds_a_song_over_1000_seconds():
+    # Lengths over 1000 were taken for milliseconds, so an 18-minute song
+    # never matched its Navidrome row and was left out of synced playlists.
+    client = NavidromeClient({
+        'url': 'https://navidrome.test',
+        'username': 'u',
+        'password': 'p',
+    })
+
+    def fake_request(endpoint, extra=None, **kwargs):
+        return {
+            'searchResult3': {
+                'song': [
+                    {
+                        'id': 'epic',
+                        'title': 'Empire of the Clouds',
+                        'artist': 'Iron Maiden',
+                        'duration': 1082,
+                        'path': 'Iron Maiden/11 - Empire of the Clouds.opus',
+                    }
+                ]
+            }
+        }
+
+    client._request = fake_request  # type: ignore[method-assign]
+    sid = client.search_song_id({
+        'name': 'Empire of the Clouds',
+        'artists': ['Iron Maiden'],
+        'duration': 1082,
+    })
+    assert sid == 'epic'
+
+
+@pytest.mark.parametrize(
+    ('title', 'candidate_title', 'artist', 'filename'),
+    [
+        (
+            'Mad Sounds',
+            'Mad Sounds ([2156] PL)',
+            'Arctic Monkeys',
+            'slskd/AM (2013)/Arctic Monkeys - AM - 07 - Mad Sounds.mp3',
+        ),
+        (
+            'Watercolor Eyes - From Euphoria An HBO Original Series',
+            'Watercolor Eyes - From Euphoria An HBO Original Series (PMEDIA)',
+            'Lana Del Rey',
+            'Lana Del Rey - Watercolor Eyes.mp3',
+        ),
+    ],
+)
+def test_search_song_id_matches_navidrome_appended_title_suffix(
+    title, candidate_title, artist, filename
+):
+    client = NavidromeClient({
+        'url': 'https://navidrome.test',
+        'username': 'u',
+        'password': 'p',
+    })
+
+    def fake_request(endpoint, extra=None, **kwargs):
+        assert endpoint == 'search3'
+        return {
+            'searchResult3': {
+                'song': [
+                    {
+                        'id': 'wrong-recording',
+                        'title': f'{title} (Live)',
+                        'artist': artist,
+                        'duration': 400,
+                        'path': 'generated/unknown.mp3',
+                    },
+                    {
+                        'id': 'right',
+                        'title': candidate_title,
+                        'artist': artist,
+                        'duration': 200,
+                        'path': 'generated/renamed-track.mp3',
+                    },
+                ]
+            }
+        }
+
+    client._request = fake_request  # type: ignore[method-assign]
+    sid = client.search_song_id({
+        'name': title,
+        'artists': [artist],
+        'duration': 200,
+        'filename': filename,
+    })
+    assert sid == 'right'
+
+
 def test_path_matches_basename_when_parent_folder_differs():
     keys = ['albanian car songs/solo - tona.mp3', 'solo - tona.mp3']
     assert _path_matches(keys, 'Music/Imports/solo - tona.mp3')
@@ -329,8 +424,8 @@ def test_search_song_id_matches_by_filename_in_navidrome_path():
     assert any('tona' in q.casefold() for q in calls)
 
 
-@patch('downtify.navidrome.httpx.post')
-@patch('downtify.navidrome.httpx.get')
+@patch('downtify.integrations.navidrome.httpx.post')
+@patch('downtify.integrations.navidrome.httpx.get')
 def test_sync_playlist_creates_playlist(mock_get, mock_post):
     ping_resp = MagicMock()
     ping_resp.json.return_value = {'subsonic-response': {'status': 'ok'}}
@@ -426,8 +521,8 @@ def test_sync_playlist_creates_playlist(mock_get, mock_post):
     assert result.matched == 1
 
 
-@patch('downtify.navidrome.httpx.post')
-@patch('downtify.navidrome.httpx.get')
+@patch('downtify.integrations.navidrome.httpx.post')
+@patch('downtify.integrations.navidrome.httpx.get')
 def test_sync_playlist_updates_existing_by_id(mock_get, mock_post):
     """Existing playlists are replaced in place (createPlaylist + playlistId)."""
 
@@ -520,8 +615,8 @@ def test_sync_playlist_updates_existing_by_id(mock_get, mock_post):
     assert not any('deletePlaylist' in url for url in all_get_urls)
 
 
-@patch('downtify.navidrome.httpx.post')
-@patch('downtify.navidrome.httpx.get')
+@patch('downtify.integrations.navidrome.httpx.post')
+@patch('downtify.integrations.navidrome.httpx.get')
 def test_sync_playlist_uses_navidrome_index_cache(
     mock_get, mock_post, tmp_path
 ):
@@ -584,7 +679,7 @@ def test_sync_playlist_uses_navidrome_index_cache(
     assert not any('search3' in url for url in all_get_urls)
 
 
-@patch('downtify.navidrome.httpx.post')
+@patch('downtify.integrations.navidrome.httpx.post')
 def test_create_playlist_batches_many_songs(mock_post):
     """Large playlists use POST and batch songIdToAdd to avoid HTTP 414."""
 
@@ -620,3 +715,255 @@ def test_create_playlist_batches_many_songs(mock_post):
     assert 'updatePlaylist' in update_url
     assert update_kwargs['params']['playlistId'] == 'pl-big'
     assert len(update_kwargs['data']['songIdToAdd']) == 70
+
+
+def test_get_playlist_songs_handles_a_single_entry(monkeypatch):
+    client = NavidromeClient({})
+    monkeypatch.setattr(
+        client,
+        '_request',
+        lambda *_args, **_kwargs: {
+            'playlist': {'entry': {'id': 'song-1', 'title': 'First'}}
+        },
+    )
+
+    assert client.get_playlist_songs('playlist-1') == [
+        {'id': 'song-1', 'title': 'First'}
+    ]
+
+
+def _rating_client(handler):
+    client = NavidromeClient({
+        'url': 'https://navidrome.test',
+        'username': 'u',
+        'password': 'p',
+    })
+    client._request = handler  # type: ignore[method-assign]
+    return client
+
+
+def test_artists_flattens_the_index():
+    def fake_request(endpoint, extra=None, **kwargs):
+        assert endpoint == 'getArtists'
+        return {
+            'artists': {
+                'index': [
+                    {'name': 'A', 'artist': [{'id': 'a1', 'name': 'Abba'}]},
+                    {
+                        'name': 'B',
+                        'artist': [
+                            {'id': 'b1', 'name': 'Beck'},
+                            {'id': 'b2', 'name': 'Bjork'},
+                        ],
+                    },
+                ]
+            }
+        }
+
+    assert _rating_client(fake_request).artists() == [
+        {'id': 'a1', 'name': 'Abba'},
+        {'id': 'b1', 'name': 'Beck'},
+        {'id': 'b2', 'name': 'Bjork'},
+    ]
+
+
+def test_artist_albums_reads_song_counts():
+    def fake_request(endpoint, extra=None, **kwargs):
+        assert endpoint == 'getArtist'
+        assert extra == {'id': 'a1'}
+        return {
+            'artist': {
+                'album': [
+                    {'id': 'al1', 'name': 'One', 'songCount': 10},
+                    {'id': 'al2', 'name': 'Two'},
+                ]
+            }
+        }
+
+    assert _rating_client(fake_request).artist_albums('a1') == [
+        {'id': 'al1', 'name': 'One', 'song_count': 10},
+        {'id': 'al2', 'name': 'Two', 'song_count': 0},
+    ]
+
+
+def test_album_reads_rating_and_starred():
+    def fake_request(endpoint, extra=None, **kwargs):
+        assert endpoint == 'getAlbum'
+        assert extra == {'id': 'al1'}
+        return {
+            'album': {
+                'id': 'al1',
+                'name': 'One',
+                'artist': 'Abba',
+                'song': [
+                    {
+                        'id': 's1',
+                        'title': 'Rated',
+                        'userRating': 4,
+                        'starred': '2026-01-02T03:04:05Z',
+                    },
+                    {'id': 's2', 'title': 'Plain'},
+                ],
+            }
+        }
+
+    album = _rating_client(fake_request).album('al1')
+    assert album['name'] == 'One'
+    assert album['artist'] == 'Abba'
+    assert album['songs'] == [
+        {'id': 's1', 'title': 'Rated', 'starred': True, 'rating': 4},
+        {'id': 's2', 'title': 'Plain', 'starred': False, 'rating': 0},
+    ]
+
+
+def test_set_rating_sends_id_and_rating():
+    calls = []
+
+    def fake_request(endpoint, extra=None, **kwargs):
+        calls.append((endpoint, extra))
+        return {}
+
+    client = _rating_client(fake_request)
+    client.set_rating('s1', 3)
+    client.set_rating('s1', 9)
+    client.set_rating('s1', -2)
+    assert calls == [
+        ('setRating', {'id': 's1', 'rating': 3}),
+        ('setRating', {'id': 's1', 'rating': 5}),
+        ('setRating', {'id': 's1', 'rating': 0}),
+    ]
+
+
+def test_single_entries_and_empty_library():
+    def one_artist(endpoint, extra=None, **kwargs):
+        return {
+            'artists': {
+                'index': {'name': 'A', 'artist': {'id': 'a1', 'name': 'Abba'}}
+            }
+        }
+
+    assert _rating_client(one_artist).artists() == [
+        {'id': 'a1', 'name': 'Abba'}
+    ]
+    assert _rating_client(lambda *a, **k: {'artists': {}}).artists() == []
+
+    def bare_album(endpoint, extra=None, **kwargs):
+        return {'album': {'id': 'al1', 'name': 'One', 'artist': 'Abba'}}
+
+    assert _rating_client(bare_album).album('al1')['songs'] == []
+
+    def one_song(endpoint, extra=None, **kwargs):
+        return {'album': {'id': 'al1', 'song': {'id': 's1', 'title': 'T'}}}
+
+    album = _rating_client(one_song).album('al1')
+    assert not album['name']
+    assert album['songs'] == [
+        {'id': 's1', 'title': 'T', 'starred': False, 'rating': 0}
+    ]
+
+
+# ── Hold scans while someone is listening ─────────────────────────────────
+
+
+class _ListeningClient:
+    """A client whose now-playing list the test controls."""
+
+    def __init__(self, playing):
+        self.playing = playing
+        self.scans = []
+
+    def now_playing(self):
+        if isinstance(self.playing, Exception):
+            raise self.playing
+        return self.playing
+
+    def start_scan(self, *, full=False):
+        self.scans.append(full)
+
+    @staticmethod
+    def wait_scan_complete(_seconds):
+        return True
+
+
+class _NoThread:
+    """Stands in for the background thread: the test runs the checks."""
+
+    def __init__(self, *_args, **_kwargs):
+        pass
+
+    def start(self):
+        pass
+
+    @staticmethod
+    def is_alive():
+        return False
+
+
+@pytest.fixture
+def held(monkeypatch):
+    idle = navidrome.IdleScan()
+    monkeypatch.setattr(navidrome, 'idle_scan', idle)
+    monkeypatch.setattr(navidrome.threading, 'Thread', _NoThread)
+    return idle
+
+
+def test_scan_is_held_while_someone_listens(held):
+    client = _ListeningClient([{'username': 'me', 'title': 'Song'}])
+    cfg = {'scan_when_idle': True, 'scan_full': False}
+
+    assert navidrome._trigger_library_scan(client, cfg, 10) is False
+    assert client.scans == []
+    assert held.pending
+
+    # Still playing: still held.
+    assert held.run_once() is True
+    client.playing = []
+    assert held.run_once() is False
+    assert client.scans == [False]
+
+
+@pytest.mark.parametrize(
+    ('cfg', 'playing'),
+    [
+        ({'scan_when_idle': False}, [{'title': 'Song'}]),
+        ({'scan_when_idle': True}, []),
+        # A failed check never holds a scan.
+        ({'scan_when_idle': True}, RuntimeError('down')),
+    ],
+)
+def test_scan_runs_at_once_when_off_or_nobody_listens(held, cfg, playing):
+    client = _ListeningClient(playing)
+    cfg = {**navidrome._effective_navidrome_settings({}), **cfg}
+
+    assert navidrome._trigger_library_scan(client, cfg, 10) is True
+    assert client.scans == [False]
+    assert not held.pending
+
+
+def test_held_scans_merge_into_one_full_if_any_asked(held):
+    client = _ListeningClient([{'title': 'Song'}])
+    held.request(client, full=False)
+    held.request(client, full=True)
+    client.playing = []
+
+    held.run_once()
+
+    assert client.scans == [True]
+
+
+def test_now_playing_reads_one_or_many_entries(monkeypatch):
+    client = navidrome.NavidromeClient({
+        'url': 'http://nd',
+        'username': 'u',
+        'password': 'p',
+    })
+    replies = iter([
+        {'nowPlaying': {'entry': {'title': 'One'}}},
+        {'nowPlaying': {'entry': [{'title': 'A'}, {'title': 'B'}]}},
+        {'nowPlaying': {}},
+    ])
+    monkeypatch.setattr(client, '_request', lambda *_a, **_k: next(replies))
+
+    assert [e['title'] for e in client.now_playing()] == ['One']
+    assert len(client.now_playing()) == 2
+    assert client.now_playing() == []

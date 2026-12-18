@@ -10,7 +10,7 @@ from pathlib import Path
 
 from mutagen import File as MutagenFile
 
-from .library_catalog import UPGRADE_STAGING_MARKER
+from .library.catalog import UPGRADE_STAGING_MARKER
 
 
 def digest(path: Path) -> str:

@@ -77,6 +77,21 @@ Downtify vermerkt jeden automatisch heruntergeladenen Titel in seiner Datenbank,
 
 Verschwinden Dateien bei jedem Neustart, ist das Volume `/downloads` nicht persistent — gleiche Lösung wie oben.
 
+## Ein Spotify-Mix lädt Songs, die nicht in meinem Mix sind
+
+Daily Mixes, Dein Mix der Woche, Release Radar und die anderen „Für dich“-Playlists von Spotify zeigen deine Songs nur dir, wenn du angemeldet bist. Downtify liest Spotify ohne Konto und bekommt daher die Version, die Spotify nicht angemeldeten Personen zeigt – sie kann völlig andere Songs enthalten. Kopiere die Songs des Mixes in eine eigene Playlist auf Spotify und überwache diese. Siehe [Spotify-Mixe, die für dich gemacht sind](features/playlist-monitor.md#spotify-mixes-made-for-you).
+
+## Spotify-Playlists laden nicht mehr
+
+Downtify liest Spotify ohne Anmeldung, so wie Spotifys eigener Webplayer. Jede Anfrage benennt ihre Abfrage mit einem Code aus diesem Player, und Spotify ändert diese Codes ab und zu. Nimmt Spotify einen nicht mehr an (Antwort `PersistedQueryNotFound`), dann:
+
+1. öffnet Downtify `open.spotify.com`, liest das Skript des Players (und für die vollständige Diskografie eines Künstlers den Teil des Players, der sie lädt) und findet den aktuellen Code;
+2. sendet die Anfrage damit erneut und speichert den Code in `<data>/spotify_hashes.json`, damit er von da an verwendet wird, auch nach einem Neustart.
+
+Im Log steht `Spotify changed the fetchPlaylist query; using its new code …`, und die [Benachrichtigung](features/notifications.md) **Spotify** meldet „Fixed by itself“. Nach einem Code wird höchstens alle 10 Minuten pro Abfrage gesucht.
+
+Hat der Player diese Abfrage gar nicht mehr, steht im Log `Spotify refuses the … query and no new code was found`, und die Benachrichtigung meldet „Reading Spotify is broken“. Dann scheitern Spotify-Playlists, Beobachtungen und Künstlerseiten, bis ein Downtify-Update Spotifys Änderung nachzieht. Ein gelernter Code wird nur statt des integrierten Codes verwendet, den er ersetzt hat; ein Update mit neueren Codes verwendet also diese.
+
 ## „Could not find a YouTube match for '…'“
 
 Weder YouTube Music noch normales YouTube lieferten ein Ergebnis, das die Prüfungen des Abgleichs bestand — Titel ähnlich der Quelle, mindestens ein gemeinsamer Künstler, keine Karaoke-/Cover-/Live-/anderssprachige Version und eine Länge innerhalb von 30 Sekunden zu Spotify. Siehe [So funktioniert es](how-it-works.md#fallback-to-standard-youtube).
@@ -94,3 +109,5 @@ Eröffne ein Issue unter [github.com/henriquesebastiao/downtify/issues](https://
 - der Downtify-Version (unten in der Seitenleiste und unter **Einstellungen → Über** zu sehen),
 - den Container-Logs rund um den Fehler (`docker compose logs downtify`),
 - und der Angabe, ob Cookies konfiguriert sind.
+
+Am schnellsten gibst du all das auf einmal mit: **Einstellungen → Über → Diagnose exportieren** lädt eine Datei mit Version, Einstellungen und den letzten Logs herunter, ohne Geheimnisse (siehe [Diagnose exportieren](features/diagnostics.md)). Häng sie an das Issue an.

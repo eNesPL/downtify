@@ -14,7 +14,8 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
-from . import providers, stream
+from .player import stream
+from .sources import providers
 
 _VIDEO = re.compile(r'^[A-Za-z0-9_-]{11}$')
 _NOISE = re.compile(

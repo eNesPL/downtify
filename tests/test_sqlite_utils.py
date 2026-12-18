@@ -13,8 +13,8 @@ import sqlite3
 
 import pytest
 
-from downtify.monitor import PlaylistMonitorDB
-from downtify.sqlite_utils import connect_sqlite
+from downtify.core.db.sqlite_utils import connect_sqlite
+from downtify.monitor.core import PlaylistMonitorDB
 
 
 def test_with_block_commits_then_closes(tmp_path):
@@ -49,6 +49,12 @@ def test_with_block_rolls_back_then_closes_on_error(tmp_path):
         used[0].execute('SELECT 1')
     with connect_sqlite(path) as other:
         assert other.execute('SELECT x FROM t').fetchall() == []
+
+
+def test_wal_and_synchronous_normal_are_set(tmp_path):
+    with connect_sqlite(str(tmp_path / 'db.sqlite')) as conn:
+        assert conn.execute('PRAGMA synchronous').fetchone()[0] == 1
+        assert conn.execute('PRAGMA journal_mode').fetchone()[0] == 'wal'
 
 
 def test_row_factory_still_applies(tmp_path):

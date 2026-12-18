@@ -2,10 +2,13 @@
 // a preference changes are unit-testable without mounting the view.
 
 /** Every panel, in tab order. */
-export const PANEL_IDS = ['lyrics', 'queue', 'details', 'equalizer']
+export const PANEL_IDS = ['lyrics', 'karaoke', 'queue', 'details', 'equalizer']
+
+/** The panels that only show a track's lyrics, in different layouts. */
+const LYRICS_PANELS = ['lyrics', 'karaoke']
 
 /**
- * The panels on offer: the lyrics one only while lyrics are shown, and
+ * The panels on offer: the lyrics ones only while lyrics are shown, and
  * never for a podcast episode — Downtify has no lyrics source for
  * those, so the tab would only ever show "no lyrics for this track".
  * A streamed track (not in the library) offers neither lyrics nor
@@ -18,7 +21,7 @@ export function availablePanels({
 } = {}) {
   return PANEL_IDS.filter(
     (id) =>
-      (id !== 'lyrics' || (lyrics && !isPodcast && !isStream)) &&
+      (!LYRICS_PANELS.includes(id) || (lyrics && !isPodcast && !isStream)) &&
       (id !== 'details' || !isStream)
   )
 }
@@ -42,4 +45,21 @@ export function defaultPanel({
   // Without lyrics the queue is the most useful thing to have beside the
   // artwork, and it already hides the "Up next" column so it isn't twice.
   return lyrics && !isPodcast && !isStream ? 'lyrics' : 'queue'
+}
+
+/**
+ * Whether the panel can sit beside an "Up next" column on wide screens:
+ * not when it is the queue itself (it would show twice) or karaoke
+ * (the words take the whole screen).
+ */
+export function canShowUpNextBeside(panel) {
+  return panel !== 'queue' && panel !== 'karaoke'
+}
+
+/**
+ * Whether the "Up next" column shows beside *panel*: when it can, unless
+ * the viewer hid it for a bigger view of the words (issue #679).
+ */
+export function showsUpNextBeside(panel, wanted = true) {
+  return canShowUpNextBeside(panel) && wanted !== false
 }

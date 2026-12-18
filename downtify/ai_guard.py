@@ -10,8 +10,9 @@ import threading
 import time
 from typing import Any, Iterator
 
-from . import recognition, stream
+from . import recognition
 from .ai_guard_store import AIGuardStore
+from .player import stream
 
 RULE_VERSION = '1.0'
 _CONTEXT: contextvars.ContextVar[tuple[int, str, str]] = (

@@ -92,7 +92,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:18000/recognize >/dev/null
 
       - name: Sign in to GitHub Container Registry
-        uses: docker/login-action@v4
+        uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

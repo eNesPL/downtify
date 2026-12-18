@@ -49,9 +49,11 @@ Everything is kept for a week like the similar artists, and a Spotify album's ma
 
 ## What counts as a listen
 
-A song counts once per play, after **half of it** (or **four minutes**, for long songs) has actually played — skipping ahead to the middle doesn't count, and songs shorter than 30 seconds never do. Podcast episodes don't count.
+A song counts once per play, after **half of it** (or **four minutes**, for long songs) has actually played — skipping ahead to the middle doesn't count, and songs shorter than 30 seconds never do. Podcast episodes don't count. Each listen also counts on your own [Stats](stats.md) page, with the song it was.
 
 Listens are kept on the server, so what you play on your phone shapes the suggestions on your desktop too. To start over, open **Hidden artists → Clear listening history**; your library and liked songs stay as they are.
+
+If you mostly listen through a Navidrome client, an admin can turn on **Use Navidrome plays in Discover** under **Settings → Navidrome**. The plays and starred songs of the Navidrome account Downtify signs in with then count too: its most played albums add to their artists' listens (the latest play as the most recent one), and each starred song counts as a liked song of its artist. They count for admins only, since Navidrome only tells an account its own plays and that account's listening is no one else's. Downtify asks Navidrome at most every 6 hours; **Clear listening history** doesn't touch them.
 
 ## Hiding artists
 

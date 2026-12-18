@@ -1,7 +1,7 @@
 """The mobile API: stable track ids and the library feed
-(downtify/library_sync.py), transcoding (downtify/transcode.py), cover
-sizes (downtify/cover_thumbs.py) and the /api/v1 routes
-(downtify/mobile_routes.py). Offline; the ffmpeg-dependent tests are
+(downtify/library/sync.py), transcoding (downtify/player/transcode.py), cover
+sizes (downtify/tagging/cover_thumbs.py) and the /api/v1 routes
+(downtify/web/routes/mobile.py). Offline; the ffmpeg-dependent tests are
 skipped where ffmpeg isn't installed."""
 
 from __future__ import annotations
@@ -20,25 +20,23 @@ import pytest
 from mutagen.id3 import APIC, ID3, TALB, TIT2, TPE1
 from starlette.testclient import TestClient
 
-import main
-from downtify import api
-from downtify.cover_thumbs import CoverThumbs, normalize_size
-from downtify.discover import DiscoverStore
-from downtify.discovery import (
+from downtify.core import paths as core_paths
+from downtify.core.mdns import (
     discovery_enabled,
     instance_name,
     local_addresses,
     txt_record,
 )
-from downtify.library_metadata import read_audio_metadata
-from downtify.library_sync import (
+from downtify.core.server_identity import ServerIdentity
+from downtify.discovery.discover import DiscoverStore
+from downtify.library.metadata import read_audio_metadata
+from downtify.library.sync import (
     TOMBSTONE_DAYS,
     LibrarySync,
     grouping_keys,
     split_artists,
 )
-from downtify.server_identity import ServerIdentity
-from downtify.transcode import (
+from downtify.player.transcode import (
     FORMATS,
     Transcoder,
     cache_key,
@@ -46,6 +44,10 @@ from downtify.transcode import (
     normalize_bitrate,
     serve_original,
 )
+from downtify.playlists.manual import MAX_TRACKS_PER_EDIT
+from downtify.services import state as app_state
+from downtify.tagging.cover_thumbs import CoverThumbs, normalize_size
+from downtify.web import app as web_app
 
 _HAS_FFMPEG = bool(shutil.which('ffmpeg'))
 _needs_ffmpeg = pytest.mark.skipif(not _HAS_FFMPEG, reason='no ffmpeg')
@@ -355,6 +357,24 @@ def test_the_cache_stays_under_its_size(tmp_path):
     assert sorted(p.name for p in cache.iterdir()) == ['2.opus', '3.opus']
 
 
+def test_cache_hit_preserves_mtime_and_updates_lru(tmp_path):
+    transcoder = Transcoder(tmp_path / 'cache', max_bytes=150, ffmpeg='x')
+    source = _sources(tmp_path, 2)
+    transcoder._dir.mkdir()
+    older = transcoder._target(source[0], 'opus', 160)
+    newer = transcoder._target(source[1], 'opus', 160)
+    for path, stamp in ((older, 1000), (newer, 1001)):
+        path.write_bytes(b'x' * 100)
+        os.utime(path, (stamp, stamp))
+    mtime = older.stat().st_mtime_ns
+
+    assert transcoder.cached_path(source[0], 'opus', 160) == older
+    assert older.stat().st_mtime_ns == mtime
+    assert transcoder.prune() == 1
+    assert older.exists()
+    assert not newer.exists()
+
+
 def test_without_ffmpeg_there_is_no_transcoding(tmp_path):
     transcoder = Transcoder(tmp_path, ffmpeg='')
     assert transcoder.capability() == {
@@ -453,7 +473,9 @@ def test_cover_sizes_are_made_once(tmp_path, monkeypatch):
     def boom(*_args):
         raise AssertionError('re-extracted')
 
-    monkeypatch.setattr('downtify.cover_thumbs.extract_cover_art', boom)
+    monkeypatch.setattr(
+        'downtify.tagging.cover_thumbs.extract_cover_art', boom
+    )
     assert thumbs.get(source, 150)[0] == small[0]
 
 
@@ -496,9 +518,9 @@ def app_dirs(tmp_path, monkeypatch):
     data = tmp_path / 'data'
     downloads.mkdir()
     data.mkdir()
-    monkeypatch.setattr(main, 'DOWNLOAD_DIR', downloads)
-    monkeypatch.setattr(main, 'DATABASE_DIR', data)
-    monkeypatch.setattr(main, 'WEB_GUI_LOCATION', str(web))
+    monkeypatch.setattr(core_paths, 'DOWNLOAD_DIR', downloads)
+    monkeypatch.setattr(core_paths, 'DATABASE_DIR', data)
+    monkeypatch.setattr(core_paths, 'WEB_GUI_LOCATION', str(web))
     for name in (
         'auth',
         'activity',
@@ -514,15 +536,17 @@ def app_dirs(tmp_path, monkeypatch):
         'track_index',
         'playlist_catalog',
     ):
-        monkeypatch.setattr(api.state, name, getattr(api.state, name, None))
+        monkeypatch.setattr(
+            app_state.state, name, getattr(app_state.state, name, None)
+        )
     return downloads, data
 
 
 @pytest.fixture
 def client(app_dirs):
     downloads, data = app_dirs
-    app = main.build_app()
-    main._open_library_stores(data / 'downtify_monitor.db')
+    app = web_app.build_app()
+    web_app._open_library_stores(data / 'downtify_monitor.db')
     client = TestClient(app)
     # A new install: the admin with the default password.
     client.post(
@@ -607,6 +631,16 @@ def test_stream_transcodes_and_seeks(client, app_dirs):
     assert part.status_code == 206
     assert part.content == whole.content[size // 2 :]
 
+    probe = client.get(url, headers={'Range': 'bytes=0-1'})
+    ranged = client.get(
+        url, headers={'Range': 'bytes=2-4', 'If-Range': probe.headers['etag']}
+    )
+    assert probe.status_code == 206
+    assert ranged.status_code == 206
+    assert ranged.headers['etag'] == probe.headers['etag']
+    assert ranged.headers['content-range'] == f'bytes 2-4/{size}'
+    assert ranged.content == whole.content[2:5]
+
     # 192 kbps mp3 at "mp3 320": the original already fits.
     fits = client.get(
         f'/api/v1/tracks/{track_id}/stream?format=mp3&bitrate=320'
@@ -649,10 +683,462 @@ def test_likes_by_track_id(client, app_dirs):
 
 
 @_needs_ffmpeg
+def test_mobile_playlist_writes_use_track_ids_and_occurrences(
+    client, app_dirs
+):
+    downloads, _data = app_dirs
+    _make_mp3(downloads / 'Roads.mp3')
+    track_id = _library(client)['tracks'][0]['id']
+
+    created = client.post('/api/v1/playlists', json={'name': 'Roads list'})
+    assert created.status_code == 200
+    assert created.json() == {
+        'name': 'Roads list',
+        'manual': True,
+        'count': 0,
+        'track_ids': [],
+    }
+    added = client.post(
+        '/api/v1/playlists/tracks',
+        json={
+            'name': 'Roads list',
+            'add': [track_id, track_id],
+            'allow_duplicates': True,
+        },
+    )
+    assert added.status_code == 200
+    assert added.json()['track_ids'] == [track_id, track_id]
+    assert added.json()['added'] == 2
+
+    removed = client.post(
+        '/api/v1/playlists/tracks',
+        json={
+            'name': 'Roads list',
+            'remove_entries': [{'track_id': track_id, 'occurrence': 1}],
+        },
+    )
+    assert removed.status_code == 200
+    assert removed.json()['track_ids'] == [track_id]
+    assert removed.json()['removed'] == 1
+
+    assert (
+        client.put(
+            '/api/v1/playlists/order',
+            json={
+                'name': 'Roads list',
+                'track_ids': [],
+            },
+        ).status_code
+        == 409
+    )
+    reordered = client.put(
+        '/api/v1/playlists/order',
+        json={
+            'name': 'Roads list',
+            'track_ids': [track_id],
+        },
+    )
+    assert reordered.status_code == 200
+    assert reordered.json()['track_ids'] == [track_id]
+    renamed = client.post(
+        '/api/v1/playlists/rename',
+        json={
+            'name': 'Roads list',
+            'new_name': 'Roads renamed',
+        },
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()['previous'] == 'Roads list'
+    assert renamed.json()['name'] == 'Roads renamed'
+
+
+@_needs_ffmpeg
+def test_mobile_playlist_writes_reject_bad_ids_and_imported_playlists(
+    client, app_dirs
+):
+    downloads, _data = app_dirs
+    _make_mp3(downloads / 'Roads.mp3')
+    (downloads / 'Imported.m3u').write_text('#EXTM3U\nRoads.mp3\n')
+    track_id = _library(client)['tracks'][0]['id']
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks',
+            json={
+                'name': 'Imported',
+                'add': [track_id],
+            },
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks',
+            json={
+                'name': 'missing',
+                'add': ['unknown'],
+            },
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post('/api/v1/playlists', json={'name': ''}).status_code == 400
+    )
+    created = client.post('/api/v1/playlists', json={'name': 'Bad fields'})
+    assert created.status_code == 200
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks',
+            json={
+                'name': 'Bad fields',
+                'remove_entries': [
+                    {'track_id': track_id, 'occurrence': -1},
+                ],
+            },
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks',
+            json={
+                'name': 'Bad fields',
+                'allow_duplicates': 'true',
+            },
+        ).status_code
+        == 400
+    )
+
+
+@_needs_ffmpeg
+def test_mobile_playlist_edit_limits_reject_before_any_write(client, app_dirs):
+    downloads, _data = app_dirs
+    _make_mp3(downloads / 'Roads.mp3')
+    track_id = _library(client)['tracks'][0]['id']
+    assert (
+        client.post('/api/v1/playlists', json={'name': 'Bounded'}).status_code
+        == 200
+    )
+
+    oversized_edit = client.post(
+        '/api/v1/playlists/tracks',
+        json={
+            'name': 'Bounded',
+            'add': [track_id] * (MAX_TRACKS_PER_EDIT + 1),
+        },
+    )
+    assert oversized_edit.status_code == 400
+    playlist = next(
+        p
+        for p in client.get('/api/v1/playlists').json()
+        if p['name'] == 'Bounded'
+    )
+    assert playlist['track_ids'] == []
+
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks',
+            json={'name': 'Bounded', 'add': [track_id]},
+        ).status_code
+        == 200
+    )
+    oversized_order = client.put(
+        '/api/v1/playlists/order',
+        json={
+            'name': 'Bounded',
+            'track_ids': [track_id] * (MAX_TRACKS_PER_EDIT + 1),
+        },
+    )
+    assert oversized_order.status_code == 400
+    playlist = next(
+        p
+        for p in client.get('/api/v1/playlists').json()
+        if p['name'] == 'Bounded'
+    )
+    assert playlist['track_ids'] == [track_id]
+
+
+def _paired_playlist_setup(client, app_dirs):
+    downloads, _data = app_dirs
+    _make_mp3(downloads / 'Roads.mp3')
+    track_id = _library(client)['tracks'][0]['id']
+    auth = app_state.state.auth
+    users = {
+        name: auth.users.create(name, 'correct horse battery')
+        for name in (
+            'playlist-owner',
+            'playlist-editor',
+            'playlist-viewer',
+            'playlist-stranger',
+        )
+    }
+    headers = {}
+    for name, user in users.items():
+        _device, token = auth.create_device(name, user_id=user['id'])
+        headers[name] = {'Authorization': f'Bearer {token}'}
+    created = client.post(
+        '/api/v1/playlists',
+        json={'name': 'Paired Mix'},
+        headers=headers['playlist-owner'],
+    )
+    assert created.status_code == 200
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks',
+            json={
+                'name': 'Paired Mix',
+                'add': [track_id],
+            },
+            headers=headers['playlist-owner'],
+        ).status_code
+        == 200
+    )
+    app_state.state.playlist_shares.set_visibility(
+        'Paired Mix',
+        'shared',
+        [users['playlist-editor']['id'], users['playlist-viewer']['id']],
+        editors=[users['playlist-editor']['id']],
+    )
+    return {'track_id': track_id, 'headers': headers}
+
+
+@_needs_ffmpeg
+def test_mobile_playlist_owner_and_admin_can_edit_and_rename(client, app_dirs):
+    setup = _paired_playlist_setup(client, app_dirs)
+    track_id, headers = setup['track_id'], setup['headers']
+    owner_headers = headers['playlist-owner']
+    payload = {'name': 'Paired Mix', 'add': [track_id]}
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks', json=payload, headers=owner_headers
+        ).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            '/api/v1/playlists/order',
+            json={
+                'name': 'Paired Mix',
+                'track_ids': [track_id],
+            },
+            headers=owner_headers,
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            '/api/v1/playlists/rename',
+            json={
+                'name': 'Paired Mix',
+                'new_name': 'Owner renamed',
+            },
+            headers=owner_headers,
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks',
+            json={
+                'name': 'Owner renamed',
+                'remove': [track_id],
+            },
+        ).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            '/api/v1/playlists/order',
+            json={
+                'name': 'Owner renamed',
+                'track_ids': [],
+            },
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            '/api/v1/playlists/rename',
+            json={
+                'name': 'Owner renamed',
+                'new_name': 'Admin renamed',
+            },
+        ).status_code
+        == 200
+    )
+
+
+@_needs_ffmpeg
+def test_mobile_playlist_shared_editor_and_viewer_permissions(
+    client, app_dirs
+):
+    setup = _paired_playlist_setup(client, app_dirs)
+    track_id, headers = setup['track_id'], setup['headers']
+    editor_headers = headers['playlist-editor']
+    viewer_headers = headers['playlist-viewer']
+    payload = {'name': 'Paired Mix', 'add': [track_id]}
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks', json=payload, headers=editor_headers
+        ).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            '/api/v1/playlists/order',
+            json={
+                'name': 'Paired Mix',
+                'track_ids': [track_id],
+            },
+            headers=editor_headers,
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            '/api/v1/playlists/rename',
+            json={
+                'name': 'Paired Mix',
+                'new_name': 'Editor rename',
+            },
+            headers=editor_headers,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            '/api/v1/playlists/tracks', json=payload, headers=viewer_headers
+        ).status_code
+        == 403
+    )
+    assert (
+        client.put(
+            '/api/v1/playlists/order',
+            json={
+                'name': 'Paired Mix',
+                'track_ids': [track_id],
+            },
+            headers=viewer_headers,
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            '/api/v1/playlists/rename',
+            json={
+                'name': 'Paired Mix',
+                'new_name': 'Viewer rename',
+            },
+            headers=viewer_headers,
+        ).status_code
+        == 403
+    )
+
+
+@_needs_ffmpeg
+def test_mobile_playlist_inaccessible_user_gets_not_found(client, app_dirs):
+    setup = _paired_playlist_setup(client, app_dirs)
+    track_id, stranger_headers = (
+        setup['track_id'],
+        setup['headers']['playlist-stranger'],
+    )
+    payload = {'name': 'Paired Mix', 'add': [track_id]}
+    for method, path, body in (
+        (client.post, '/api/v1/playlists/tracks', payload),
+        (
+            client.put,
+            '/api/v1/playlists/order',
+            {
+                'name': 'Paired Mix',
+                'track_ids': [track_id],
+            },
+        ),
+        (
+            client.post,
+            '/api/v1/playlists/rename',
+            {
+                'name': 'Paired Mix',
+                'new_name': 'Stranger rename',
+            },
+        ),
+    ):
+        response = method(path, json=body, headers=stranger_headers)
+        assert response.status_code == 404
+        assert response.json()['detail'] == 'Playlist not found'
+
+
+def _playlist_names(client, headers=None):
+    response = client.get('/api/v1/playlists', headers=headers or {})
+    assert response.status_code == 200
+    return {p['name'] for p in response.json()}
+
+
+@_needs_ffmpeg
+def test_mobile_playlist_owner_deletes_the_list_not_the_songs(
+    client, app_dirs
+):
+    # Issue #477: apps can delete a Library playlist; its songs stay.
+    downloads, _data = app_dirs
+    setup = _paired_playlist_setup(client, app_dirs)
+    owner = setup['headers']['playlist-owner']
+    deleted = client.delete(
+        '/api/v1/playlists', params={'name': 'Paired Mix'}, headers=owner
+    )
+    assert deleted.status_code == 200
+    assert deleted.json() == {'name': 'Paired Mix', 'deleted': True}
+    assert 'Paired Mix' not in _playlist_names(client, owner)
+    assert (downloads / 'Roads.mp3').is_file()
+    assert setup['track_id'] in {t['id'] for t in _library(client)['tracks']}
+
+
+@_needs_ffmpeg
+def test_mobile_playlist_delete_by_body_as_admin(client, app_dirs):
+    _paired_playlist_setup(client, app_dirs)
+    deleted = client.request(
+        'DELETE', '/api/v1/playlists', json={'name': 'Paired Mix'}
+    )
+    assert deleted.status_code == 200
+    assert 'Paired Mix' not in _playlist_names(client)
+
+
+@_needs_ffmpeg
+def test_mobile_playlist_delete_permissions(client, app_dirs):
+    setup = _paired_playlist_setup(client, app_dirs)
+    headers = setup['headers']
+    for who, status in (
+        ('playlist-editor', 403),
+        ('playlist-viewer', 403),
+        ('playlist-stranger', 404),
+    ):
+        response = client.delete(
+            '/api/v1/playlists',
+            params={'name': 'Paired Mix'},
+            headers=headers[who],
+        )
+        assert response.status_code == status, who
+    assert 'Paired Mix' in _playlist_names(client, headers['playlist-owner'])
+    assert (
+        client.delete('/api/v1/playlists', headers=headers['playlist-owner'])
+    ).status_code == 400
+
+
+@_needs_ffmpeg
+def test_mobile_playlist_delete_refuses_imported_playlists(client, app_dirs):
+    # Deleting an imported playlist deletes its songs from disk: not here.
+    downloads, _data = app_dirs
+    _make_mp3(downloads / 'Roads.mp3')
+    (downloads / 'Imported.m3u').write_text('#EXTM3U\nRoads.mp3\n')
+    _library(client)
+    response = client.delete('/api/v1/playlists', params={'name': 'Imported'})
+    assert response.status_code == 403
+    assert (downloads / 'Roads.mp3').is_file()
+    assert (downloads / 'Imported.m3u').is_file()
+
+
+@_needs_ffmpeg
 def test_signed_stream_url_for_a_cast_receiver(client, app_dirs):
     downloads, _data = app_dirs
     _make_mp3(downloads / 'Portishead - Roads.mp3')
-    store = api.state.auth
+    store = app_state.state.auth
     _device, token = store.create_device('Pixel', user_id=1)
     headers = {'Authorization': f'Bearer {token}'}
     track_id = client.get('/api/v1/library', headers=headers).json()['tracks'][
@@ -746,3 +1232,56 @@ def test_discovery_can_be_turned_off(monkeypatch, value, enabled):
 def test_a_bound_host_is_the_only_address_announced():
     assert local_addresses('192.168.1.20') == ['192.168.1.20']
     assert all(not a.startswith('127.') for a in local_addresses('0.0.0.0'))
+
+
+@_needs_ffmpeg
+def test_edit_metadata_by_device_and_batch_results(client, app_dirs):
+    downloads, _data = app_dirs
+    path = _make_mp3(downloads / 'Portishead - Roads.mp3', cover=False)
+    first = _library(client)
+    track = first['tracks'][0]
+    _device, token = app_state.state.auth.create_device('Phone', user_id=1)
+    client.cookies.clear()
+    url = f'/api/v1/tracks/{track["id"]}/metadata'
+    assert (
+        client.patch(url, json={'changes': {'title': 'Changed'}}).status_code
+        == 401
+    )
+    headers = {'Authorization': f'Bearer {token}'}
+    response = client.patch(
+        url,
+        headers=headers,
+        json={
+            'changes': {'title': 'Changed', 'genre': 'Trip hop'},
+            'revision': track['revision'],
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert read_audio_metadata(path)['title'] == 'Changed'
+    updates = client.get(
+        f'/api/v1/library?since={first["cursor"]}', headers=headers
+    ).json()
+    assert updates['tracks'][0]['id'] == track['id']
+    assert updates['tracks'][0]['title'] == 'Changed'
+    assert updates['tracks'][0]['genre'] == 'Trip hop'
+    conflict = client.patch(
+        url,
+        headers=headers,
+        json={
+            'changes': {'title': 'Outdated'},
+            'revision': track['revision'],
+        },
+    )
+    assert conflict.status_code == 409
+    result = client.patch(
+        '/api/v1/tracks/metadata/batch',
+        headers=headers,
+        json={
+            'track_ids': [track['id'], 'missing'],
+            'changes': {'album': 'Edited album'},
+        },
+    )
+    assert result.status_code == 200
+    assert result.json()['results'][0]['ok'] is True
+    assert result.json()['results'][1]['status'] == 404
+    assert read_audio_metadata(path)['album'] == 'Edited album'

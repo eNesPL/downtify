@@ -313,6 +313,9 @@ frontend/dist/
 data/downtify_monitor.db
 data/settings.json
 
-.claude/
+.claude/*
+!.claude/skills/
 data/
 design/
+# Crash dumps left by Git Bash / MSYS on Windows
+*.stackdump

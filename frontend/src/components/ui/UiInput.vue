@@ -24,8 +24,10 @@
         :inputmode="inputmode"
         :min="min"
         :max="max"
+        :step="step"
         :autocomplete="autocomplete"
         :readonly="readonly"
+        :aria-label="ariaLabel || undefined"
         :aria-readonly="readonly ? 'true' : undefined"
         :spellcheck="false"
         :aria-invalid="error ? 'true' : undefined"
@@ -77,9 +79,12 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
   min: { type: [String, Number], default: undefined },
   max: { type: [String, Number], default: undefined },
+  step: { type: [String, Number], default: undefined },
   inputmode: { type: String, default: undefined },
   autocomplete: { type: String, default: 'off' },
   list: { type: String, default: '' },
+  // Names the input when there is no visible `label`.
+  ariaLabel: { type: String, default: '' },
   modelModifiers: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits(['update:modelValue', 'change'])

@@ -6,6 +6,8 @@ icon: lucide/sliders-horizontal
 
 Abra **Configurações** na barra lateral (no celular: **Mais → Configurações**). A página é dividida em seções — Geral, Fontes de áudio, Downloads e arquivos, Tags e letras, Navidrome, Biblioteca e Sobre. As alterações ficam pendentes até você pressionar **Salvar alterações** na barra que aparece na parte de baixo; sair da página com alterações não salvas pergunta antes. As configurações são gravadas em disco e sobrevivem a reinícios do contêiner.
 
+Para encontrar uma configuração, digite algumas palavras do nome dela — ou do que ela faz — em **Buscar nas configurações**, no topo da página, por exemplo *capa*, *Discord* ou *diagnóstico*. Os resultados mostram configurações, botões como **Exportar diagnóstico** e seções inteiras, cada um com a seção onde fica. Escolha um (ou pressione **Enter** para o primeiro) e a página abre essa seção, rola até ele e o destaca por um instante. Só são pesquisadas as seções que você pode abrir.
+
 ## Formato
 
 | Formato | Extensão | Observações |
@@ -15,6 +17,7 @@ Abra **Configurações** na barra lateral (no celular: **Mais → Configuraçõe
 | M4A | `.m4a` | AAC em um contêiner MPEG-4. Bom para dispositivos Apple. |
 | OGG | `.ogg` | Ogg Vorbis. Formato aberto, boa relação qualidade/tamanho. |
 | OPUS | `.opus` | Melhor compressão em bitrates baixos. |
+| Original | varies | Mantém o melhor fluxo de áudio disponível sem recodificá-lo. A extensão acompanha a fonte (por exemplo, `.opus` ou `.m4a`). |
 
 ## Bitrate
 
@@ -33,6 +36,29 @@ O áudio baixado é codificado no bitrate que você escolher, em todos os format
 O áudio do YouTube chega a no máximo **128–160 kbps** (AAC ou Opus), e o Downtify sempre baixa o melhor fluxo disponível. Codificá-lo a 256 ou 320 kbps gera arquivos maiores que preservam essa fonte fielmente, mas não recuperam detalhes que a fonte nunca teve. Escolha um bitrate menor se o tamanho dos arquivos importa mais para você.
 :::
 
+## Qualidade do YouTube e manter o original
+
+O que o YouTube realmente entrega e o que significa manter o original:
+
+- **O que o YouTube baixa.** Com uma conta gratuita (com cookies ou sem), Opus a cerca de 130–160 kbps ou AAC a 128 kbps. O YouTube nunca serve MP3. O Premium acrescenta AAC 256.
+- **Depois que o Downtify converte para “MP3 320”.** O arquivo diz 320, mas continua soando como o Opus de onde veio (algo como Mid ou Low nas faixas do slskd) ou um pouco pior, porque converter um formato com perdas em outro perde um pouco mais. O arquivo fica cerca de 2,5 vezes maior que o original (uma música de 4 minutos: cerca de 3,9 MB em Opus contra cerca de 9,6 MB em MP3 320).
+- **Então.** Escolher uma taxa de bits de MP3 maior para downloads do YouTube deixa os arquivos maiores, não melhores.
+- **Manter o original (Opus) em vez disso.** Confira se todos os apps, players e caixas de som que você usa tocam Opus. As caixas Sonos não tocam arquivos Opus de jeito nenhum. O Navidrome e os apps de player podem converter na hora ao transmitir, mas é outra conversão com perdas e pode causar falhas na reprodução.
+
+**Manter o áudio original do YouTube** (Configurações → Downloads e arquivos → Áudio, desligado por padrão) liga isso: as músicas do YouTube mantêm o próprio Opus (ou M4A quando o Opus está em [Formatos a evitar](#formats-to-avoid)) sem conversão. O **Formato** acima passa a valer só para as outras fontes, e a **Taxa de bits** não vale para músicas do YouTube.
+
+Ligar «manter o original» (ou mudar o **Formato**) e depois baixar de novo com **Baixar de novo se o arquivo existir** ligado e **Substituir só por áudio igual ou melhor** desligado pode deixar `Song.mp3` ao lado de `Song.opus`. Veja [Um formato diferente deixa o arquivo antigo para trás](#overwrite-existing-files).
+
+## Formatos a evitar
+
+Os downloads nunca trazem para a sua biblioteca um arquivo nesses formatos, seja qual for a fonte. O slskd deixa esses arquivos de fora ao escolher um, não importa o que diga sua [escada de qualidade](slskd-navidrome.md#the-quality-ladder), e uma fonte que entregue um mesmo assim (Deemix, ou um arquivo que o slskd já tinha) conta como não tendo encontrado nada, e a próxima fonte é tentada. Os downloads do YouTube e do SoundCloud são convertidos para o **Formato** acima, então nunca geram um. O próprio formato de download não pode ser evitado. Arquivos que já estão na biblioteca são convertidos em **Formatos a converter** do Doctor. A exceção é **Manter o áudio original do YouTube**: ligada, as músicas do YouTube não são convertidas, mas ela nunca mantém um formato a evitar.
+
+## Verificar o áudio baixado
+
+**Configurações → Downloads e arquivos → Verificar o áudio baixado** (ativado por padrão) decodifica uma vez cada música baixada do YouTube ou do SoundCloud, logo depois do download e antes de convertê-la para o **Formato** acima, então a verificação funciona com qualquer formato. Ela compara a duração que realmente decodifica com a que o cabeçalho do arquivo informa e com a que o YouTube (ou o SoundCloud) dá para o vídeo. De vez em quando o YouTube entrega um fluxo danificado — principalmente seu formato Opus Premium (774, que o yt-dlp escolhe quando seus cookies são de uma conta YouTube Premium): o cabeçalho diz 59 minutos enquanto só dois minutos e meio decodificam, ou a decodificação esbarra em milhares de erros. Convertido assim, esse fluxo viraria um arquivo de aparência limpa, mas cortado ou com falhas. Em vez disso, ele é apagado e o próximo melhor formato do mesmo vídeo é baixado, até mais três; enquanto isso, a fila mostra *Checking audio*. Se todos os formatos chegarem danificados, o download falha com uma mensagem dizendo isso, e nada é mantido.
+
+Um download conta como danificado quando decodifica mais de 3 segundos ou 10 % (o que for maior) mais curto do que dizem o cabeçalho ou a duração do vídeo, ou quando a decodificação relata 50 erros ou mais; um download limpo não relata nenhum. A verificação leva um instante por música. Se o ffmpeg não conseguir fazê-la, o arquivo é mantido e o motivo vai para o log. **Substituir áudio** passa pela mesma verificação; arquivos do slskd e do Deemix não são decodificados. Desative a configuração para manter cada download como ele chega.
+
 ## Modelo de nome de arquivo
 
 O modelo de nome de arquivo padrão é:
@@ -48,7 +74,8 @@ Tokens disponíveis:
 | Token | Descrição |
 |-------|-------------|
 | `{title}` | Título da faixa |
-| `{artists}` | Nomes dos artistas separados por vírgula |
+| `{artists}` | Todos os artistas creditados, separados por vírgula (por exemplo, `Christina Aguilera, Lil' Kim, Mýa, P!nk`) |
+| `{artist}` | Só o primeiro artista creditado (por exemplo, `Christina Aguilera`). Um nome com vírgula, como `Earth, Wind & Fire`, fica inteiro. |
 | `{album}` | Nome do álbum |
 | `{tracknumber}` | Posição da faixa no álbum, com zeros à esquerda até 2 dígitos (por exemplo, `01`, `12`). Vazio quando a fonte não tem número de faixa (por exemplo, um resultado de texto livre/busca do YouTube). |
 | `{year}` | Ano de lançamento (por exemplo, `2025`). Vazio quando a fonte não tem data de lançamento (por exemplo, um resultado de texto livre/busca do YouTube). |
@@ -56,11 +83,17 @@ Tokens disponíveis:
 O modelo também pode incluir `/` para criar subpastas. Por exemplo, para organizar uma biblioteca como `Artista/Álbum (2025)/01 - Título.mp3` — útil ao baixar uma discografia completa, já que cada álbum cai na própria pasta junto com o ano de lançamento:
 
 ```
-{artists}/{album} ({year})/{tracknumber} - {title}
+{artist}/{album} ({year})/{tracknumber} - {title}
 ```
 
+Use `{artist}` em vez de `{artists}` numa pasta: com `{artists}`, uma música com convidados ganha uma pasta própria (`Christina Aguilera, Lil' Kim, Mýa, P!nk/`) em vez de ir para a do primeiro artista.
+
 ::: info
-Isso é independente das opções **Organizar por artista** / **Organizar por álbum** abaixo — elas direcionam downloads de playlists/álbuns para pastas compartilhadas por artista ou por álbum em toda a sua biblioteca. `{tracknumber}` e `{year}` apenas permitem que um modelo como o acima monte esse mesmo layout manualmente, faixa por faixa, sem ativar essas opções.
+Isso é independente das opções **Organizar por artista** / **Organizar por álbum** — elas direcionam downloads de playlists/álbuns para pastas compartilhadas por artista ou por álbum em toda a sua biblioteca (veja [Organização de arquivos](file-organization.md)). `{tracknumber}` e `{year}` apenas permitem que um modelo como o acima monte esse mesmo layout manualmente, faixa por faixa, sem ativar essas opções.
+:::
+
+::: tip Coletâneas
+O modelo vale para uma faixa de uma coletânea de vários artistas como para qualquer outra: `{artist}` é o primeiro artista da própria faixa, nunca "Various Artists". Veja [Vários artistas e coletâneas](file-organization.md#several-artists-and-compilations).
 :::
 
 ## Downloads simultâneos
@@ -74,7 +107,18 @@ Controla quantas músicas são baixadas ao mesmo tempo. Escolha uma predefiniç�
 | **8** | Mais rápido para playlists grandes |
 | **até 30** | Melhor para conexões muito rápidas; usa mais CPU e banda e aumenta a chance de o YouTube limitar você. |
 
-O limite vale para todo download em lote — downloads de playlists/álbuns, o endpoint da fila em lote e [importações de biblioteca](library-import.md) por CSV — e para as consultas da sincronização das **[Pastas de músicas existentes](external-library.md)** (letras, capas, gênero). Ele **não** vale para as varreduras do Monitor de playlists, que baixam as faixas novas uma de cada vez. Mudar este valor em Configurações tem efeito imediato, sem reiniciar; o servidor limita qualquer valor fora de `1–30`.
+O limite vale para todo download em lote — downloads de playlists/álbuns, o endpoint da fila em lote e [importações de biblioteca](library-import.md) por CSV — e para as consultas da sincronização das **[Pastas de músicas existentes](external-library.md)** (letras, capas, gênero). Ele também vale para as verificações do [Monitor de playlists](playlist-monitor.md): os downloads de um monitoramento esperam uma vaga livre como qualquer outro e aparecem como aguardando na fila, então adicionar muitos monitoramentos de uma vez, **Verificar agora** ou **Baixar tudo o que falta** nunca rodam mais downloads que este limite. Mudar este valor em Configurações tem efeito imediato, sem reiniciar; o servidor limita qualquer valor fora de `1–30`.
+
+## Vagas para manutenção
+
+Vagas de download só para as tarefas de manutenção: substituir músicas do [relatório de bitrate baixo](low-bitrate-report.md) e [Melhorar downloads do YouTube](youtube-upgrade.md). **Substituir áudio** na Biblioteca é um ajuste feito à mão, então continua usando as vagas normais. Escolha **Desligado (compartilhadas)**, o padrão, ou **de 1 a 8**.
+
+- **Desligado**: essas tarefas compartilham as vagas de **Downloads simultâneos** com todos os outros downloads, como antes.
+- **De 1 a 8**: elas ganham esse número de vagas próprias, além dos **Downloads simultâneos**. Os downloads normais nunca as usam, e as tarefas de manutenção nunca usam as normais, então uma melhoria longa não espera seus downloads e seus downloads nunca esperam por ela. Com 8 downloads simultâneos e 2 vagas para manutenção, até 10 músicas baixam ao mesmo tempo.
+
+**Melhorar downloads do YouTube** passa a trabalhar em tantas músicas ao mesmo tempo quantas forem as vagas, e não espera mais seus próprios downloads terminarem (uma fila pausada continua segurando). As buscas e transferências do slskd dessas tarefas usam as mesmas vagas. O limite de contêiner recomendado na página [Manutenção](maintenance.md) conta essas vagas como downloads. Uma mudança vale sem reiniciar.
+
+Enquanto o [Modo foco](maintenance.md#focus-mode) está ligado, essas tarefas e **Substituir áudio** usam todas as vagas juntas.
 
 ## Pausa entre downloads
 
@@ -103,20 +147,17 @@ Esse `cover.jpg` é compartilhado por todas as faixas da pasta do álbum. Exclui
 
 ## Resolução da capa
 
-Só importa quando **Baixar capa** (acima) está ligado. Define o tamanho desejado (largura e altura, em pixels) que o Downtify pede para a capa incorporada vinda do **YouTube Music** ou do **Deezer**. Escolha uma predefinição (300, 600, 800, 1000, 1200) ou arraste o controle deslizante de **300 a 1200**; o valor atual em pixels aparece ao lado. O padrão é 600.
+Só importa quando **Baixar capa** (acima) está ligado. **Tamanho da capa** é o tamanho que a capa incorporada de cada download busca, em pixels (largura e altura). Escolha uma predefinição (600, 1000, 1200, 1400, 2000) ou digite qualquer valor de **300 a 3000**. O padrão é 1200.
 
-É útil ao alimentar a biblioteca em um servidor de mídia como o Plex, que exibe capas em resolução maior do que a incorporada por padrão pelo Downtify.
+Quando a capa que a fonte da faixa oferece é menor — a maior do Spotify tem 640 px, a do Deezer 1000 px —, o Downtify pede ao mesmo tempo ao Spotify, iTunes, YouTube Music e Deezer a capa da mesma música, cada um nesse tamanho, e incorpora a maior. Uma capa só conta quando o artista e o título batem com a faixa, então a capa de outra música nunca é usada.
 
-As duas fontes aplicam a configuração de modos diferentes, já que só uma delas pode de fato ser redimensionada sob demanda:
+As capas nunca são ampliadas. iTunes e YouTube Music reduzem a imagem original ao tamanho pedido e enviam o próprio original quando ele é menor — a maioria dos lançamentos tem 1400 px ou mais por lá. O Deezer oferece só quatro tamanhos fixos (56, 250, 500 e 1000 px); é usado o menor que alcança o tamanho. Quando nenhuma fonte o alcança, a maior capa encontrada é incorporada e o log registra isso.
 
-- As miniaturas do **YouTube Music** podem ser redimensionadas editando a URL — verificado no CDN real, as predefinições mais altas devolvem de verdade mais detalhe (não apenas ampliação) na maioria das capas, até a resolução da própria imagem de origem.
-- O **Deezer** só oferece quatro tamanhos fixos para a capa de qualquer faixa, álbum, artista ou playlist (56, 250, 500 e 1000 px) — não há tamanho intermediário para pedir. O Downtify escolhe o menor desses quatro que ainda seja pelo menos tão grande quanto o valor configurado (pedir 300 px dá a de 500 px, pois não existe um tamanho exato de 300 px); pedir mais de 1000 px também dá a de 1000 px, a maior do Deezer.
+**Tamanho mínimo da capa** (desligado por padrão) eleva essa meta: a capa precisa alcançar o maior dos dois valores, e os botões de **Tamanho da capa** abaixo do mínimo ficam acinzentados.
 
-::: info Capas vindas do Spotify não são afetadas
-O Downtify já incorpora a **maior** capa que a API de embed pública do Spotify oferece para faixas/álbuns/playlists resolvidos pelo Spotify — não há tamanho maior para pedir. Esta configuração só eleva o teto para faixas resolvidas pelo YouTube Music (busca de texto livre, URLs do YouTube e qualquer faixa do Spotify reassociada ao YouTube Music para o áudio em si) ou pelo Deezer (um link do Deezer colado, ou uma faixa das [Paradas](charts.md)).
-:::
+Para levar a esse tamanho as capas que já estão na sua biblioteca, rode **Melhorar biblioteca** com a categoria de capas; por padrão ela melhora capas com menos de 1200 px.
 
-Mudar este valor em Configurações tem efeito imediato, inclusive na página de busca aberta no momento — não exige baixar de novo nada que já esteja no disco.
+Mudar este valor nas Configurações vale na hora — não é preciso baixar de novo nada que já esteja no disco.
 
 ## Sobrescrever arquivos existentes
 
@@ -200,3 +241,6 @@ O Downtify incorpora as tags a seguir em todo arquivo baixado, qualquer que seja
 | Ano | Embed do Spotify (busca no nível da faixa) |
 | Capa do álbum | Embed do Spotify (capa no nível da faixa) para faixas resolvidas pelo Spotify; miniatura do YouTube Music ou capa do Deezer nos demais casos. Opcional — veja [Baixar capa](#download-cover-art) e [Resolução da capa](#cover-art-resolution) |
 | Letra | lrclib (se ativado) |
+| ISRC | Deezer, só quando há certeza. Opcional — **Gravar códigos ISRC** (veja abaixo) |
+
+O **ISRC** é o código que uma gravadora dá a uma gravação, como `USCM51600061`. Com **Configurações → Tags e letras → Gravar códigos ISRC** ativado (padrão), cada novo download é buscado no Deezer: um download do Deezer usa o código da própria faixa; qualquer outro é buscado por artista, título e duração, e o código só é gravado quando todos os resultados concordam. Uma música que o Deezer não identifica com certeza fica sem código em vez de receber um errado. O Monitoramento de artistas e a verificação de duplicatas comparam primeiro por esse código, então a mesma gravação é reconhecida mesmo quando dois catálogos a chamam de forma diferente. Os arquivos que já estão na sua biblioteca não mudam, e o Navidrome não identifica músicas pelo ISRC, então gravá-lo não muda nada lá.

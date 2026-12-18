@@ -1,4 +1,4 @@
-"""Tests for downtify/library_import.py: parsing library-export CSVs
+"""Tests for downtify/library/csv_import.py: parsing library-export CSVs
 (Soundiiz, TuneMyMusic, Exportify, ...) into title/artist/album song
 dicts."""
 
@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-from downtify.library_import import (
+from downtify.library.csv_import import (
     MAX_CSV_ROWS,
     LibraryCsvError,
     parse_library_csv,
@@ -214,3 +214,10 @@ def test_accepts_exactly_max_row_cap():
     rows = ''.join(f'Song {i},Artist {i}\n' for i in range(MAX_CSV_ROWS))
     songs = parse_library_csv(header + rows)
     assert len(songs) == MAX_CSV_ROWS
+
+
+def test_parses_csv_with_utf8_bom():
+    songs = parse_library_csv('\ufeffTitle,Artist\nTime,Pink Floyd\n')
+    assert songs == [
+        {'song_id': 'csv:0', 'name': 'Time', 'artists': ['Pink Floyd']}
+    ]

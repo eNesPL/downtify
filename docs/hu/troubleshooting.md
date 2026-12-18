@@ -77,6 +77,21 @@ A Downtify az adatbázisában rögzíti minden automatikusan letöltött számot
 
 Ha a fájlok minden újraindításkor eltűnnek, a `/downloads` kötet nem tartós — ugyanaz a javítás, mint fent.
 
+## Egy Spotify-mix olyan dalokat tölt le, amelyek nincsenek a mixemben
+
+A Daily Mixek, a Heti felfedezések, a Friss Radar és a Spotify többi „neked készült” listája csak neked mutatja a dalaidat, bejelentkezve. A Downtify fiók nélkül olvassa a Spotifyt, így azt a változatot kapja, amelyet a Spotify a be nem jelentkezetteknek mutat, és ebben egészen más dalok lehetnek. Másold a mix dalait egy saját listába a Spotifyon, és azt figyeld. Lásd: [Neked készült Spotify-mixek](features/playlist-monitor.md#spotify-mixes-made-for-you).
+
+## A Spotify-lejátszási listák nem töltődnek be
+
+A Downtify bejelentkezés nélkül olvassa a Spotifyt, ahogy a Spotify saját webes lejátszója. Minden kérés a lekérdezését a lejátszóból származó kóddal nevezi meg, és a Spotify időnként lecseréli ezeket a kódokat. Amikor a Spotify már nem fogad el egyet (`PersistedQueryNotFound` a válasz), a Downtify:
+
+1. megnyitja az `open.spotify.com` oldalt, beolvassa a lejátszó szkriptjét (egy előadó teljes diszkográfiájához pedig a lejátszó azon részét, amely betölti), és megkeresi az aktuális kódot;
+2. ezzel újraküldi a kérést, és a kódot a `<data>/spotify_hashes.json` fájlban tárolja, hogy onnantól azt használja, újraindítás után is.
+
+A naplóban ez áll: `Spotify changed the fetchPlaylist query; using its new code …`, a **Spotify** [értesítés](features/notifications.md) pedig „Fixed by itself” üzenetet küld. Kódot lekérdezésenként legfeljebb 10 percenként keres.
+
+Ha a lejátszóban egyáltalán nincs már ilyen lekérdezés, a naplóban ez áll: `Spotify refuses the … query and no new code was found`, az értesítés pedig „Reading Spotify is broken”. Ilyenkor a Spotify-listák, a figyelések és az előadóoldalak hibáznak, amíg egy Downtify-frissítés nem követi a Spotify változását. Egy megtanult kódot csak az általa leváltott beépített kód helyett használ, így egy újabb kódokat hozó frissítés azokat használja.
+
 ## „Could not find a YouTube match for '…'”
 
 Sem a YouTube Music, sem a hagyományos YouTube nem adott olyan találatot, amely átment az illesztő ellenőrzésein — a forráshoz hasonló cím, legalább egy közös előadó, nem karaoke-/feldolgozás-/élő/más nyelvű verzió, és a Spotify hosszától legfeljebb 30 másodpercnyi eltérés. Lásd: [Hogyan működik](how-it-works.md#fallback-to-standard-youtube).
@@ -94,3 +109,5 @@ Nyiss egy issue-t a [github.com/henriquesebastiao/downtify/issues](https://githu
 - a Downtify verzióját (az oldalsáv alján és a **Beállítások → Névjegy** oldalon látható),
 - a konténernaplókat a hiba környékén (`docker compose logs downtify`),
 - és hogy be vannak-e állítva sütik.
+
+Mindezt a leggyorsabban így adhatod meg egyszerre: a **Beállítások → Névjegy → Diagnosztika exportálása** letölt egy fájlt a verzióval, a beállításokkal és a legutóbbi naplókkal, titkok nélkül (lásd: [Diagnosztika exportálása](features/diagnostics.md)). Csatold az issue-hoz.

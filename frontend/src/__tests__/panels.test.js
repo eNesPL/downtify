@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest'
 import {
   PANEL_IDS,
   availablePanels,
+  canShowUpNextBeside,
   defaultPanel,
   requestedPanel,
+  showsUpNextBeside,
 } from '../lib/panels.js'
 
 describe('availablePanels', () => {
@@ -14,7 +16,11 @@ describe('availablePanels', () => {
     expect(availablePanels()).toEqual(PANEL_IDS)
   })
 
-  it('drops only the lyrics panel when they are hidden', () => {
+  it('puts karaoke right after the lyrics tab', () => {
+    expect(availablePanels().slice(0, 2)).toEqual(['lyrics', 'karaoke'])
+  })
+
+  it('drops only the lyrics panels when they are hidden', () => {
     expect(availablePanels({ lyrics: false })).toEqual([
       'queue',
       'details',
@@ -50,6 +56,7 @@ describe('requestedPanel', () => {
   it('ignores a link to lyrics once they are hidden', () => {
     // An old ?panel=lyrics link or bookmark must not land on an empty tab.
     expect(requestedPanel('lyrics', off)).toBe('')
+    expect(requestedPanel('karaoke', off)).toBe('')
     expect(requestedPanel('queue', off)).toBe('queue')
   })
 
@@ -81,5 +88,23 @@ describe('defaultPanel', () => {
   it('falls back to the queue for a streamed track', () => {
     expect(defaultPanel({ lyrics: true, isStream: true })).toBe('queue')
     expect(availablePanels({ lyrics: true, isStream: true })).toContain('queue')
+  })
+})
+
+describe('Up next beside the panel', () => {
+  it('sits beside the lyrics, details and equalizer only', () => {
+    for (const id of ['lyrics', 'details', 'equalizer']) {
+      expect(canShowUpNextBeside(id)).toBe(true)
+      expect(showsUpNextBeside(id)).toBe(true)
+    }
+    expect(canShowUpNextBeside('queue')).toBe(false)
+    expect(canShowUpNextBeside('karaoke')).toBe(false)
+  })
+
+  it('stays out of the way once the viewer hides it', () => {
+    expect(showsUpNextBeside('lyrics', false)).toBe(false)
+    expect(showsUpNextBeside('lyrics', true)).toBe(true)
+    // Hiding it never brings it back where it can't be.
+    expect(showsUpNextBeside('queue', true)).toBe(false)
   })
 })

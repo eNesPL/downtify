@@ -2,18 +2,15 @@
 //
 // Suggestions are built on the server from the library (sent up, as the
 // Library page groups it), the likes and the listens the player reports
-// here - see downtify/discover.py. Listens are kept on the server, so what
+// here - see downtify/discovery/discover.py. Listens are kept on the server, so what
 // is played on a phone counts on the desktop too.
 import { ref, shallowRef, watch } from 'vue'
 
 import API from '/src/model/api'
+import { libraryOnly } from '/src/model/musicPolicy'
 import { usePlayer } from '/src/model/player'
-import {
-  addPlayed,
-  appendNew,
-  listenArtist,
-  listenThreshold,
-} from '/src/lib/discover'
+import { addPlayed, appendNew, listenThreshold } from '/src/lib/discover'
+import { listenReport } from '/src/lib/stats'
 import { artistKey } from '/src/lib/library'
 
 const items = shallowRef([])
@@ -41,24 +38,49 @@ let pendingCollections = null
 // Bumped by every load of the collections: an answer from an older one
 // (the page refreshed meanwhile) is dropped instead of mixed in.
 let collectionsRun = 0
+let artistRun = 0
+watch(libraryOnly, () => {
+  artistRun += 1
+  collectionsRun += 1
+  pending = null
+  pendingCollections = null
+  items.value = []
+  seeds.value = []
+  albums.value = []
+  moreAlbums.value = []
+  deezerPlaylists.value = []
+  spotifyPlaylists.value = []
+  loading.value = false
+  loaded.value = false
+  partial.value = false
+  collectionsLoading.value = false
+  spotifyLoading.value = false
+  error.value = ''
+  collectionsError.value = ''
+})
 
 /** Ask for suggestions; `library` is `libraryPayload(...)`. */
 async function load(library) {
   if (pending) return pending
+  const run = ++artistRun
   loading.value = true
   error.value = ''
   pending = (async () => {
     try {
       const res = await API.getDiscover(library)
+      if (run !== artistRun) return
       items.value = res.data?.artists || []
       seeds.value = res.data?.seeds || []
       partial.value = Boolean(res.data?.partial)
       loaded.value = true
     } catch (err) {
-      error.value = err?.response?.data?.detail || err?.message || 'failed'
+      if (run === artistRun)
+        error.value = err?.response?.data?.detail || err?.message || 'failed'
     } finally {
-      loading.value = false
-      pending = null
+      if (run === artistRun) {
+        loading.value = false
+        pending = null
+      }
     }
   })()
   return pending
@@ -90,8 +112,10 @@ async function loadCollections(payload) {
     } catch (err) {
       if (run === collectionsRun) collectionsError.value = errorText(err)
     } finally {
-      if (run === collectionsRun) collectionsLoading.value = false
-      pendingCollections = null
+      if (run === collectionsRun) {
+        collectionsLoading.value = false
+        pendingCollections = null
+      }
     }
     if (run === collectionsRun) addFromSpotify(payload, run)
   })()
@@ -186,8 +210,10 @@ async function clearListens() {
   }
 }
 
-// ── Listens: a library track counts once per play, after half of it (or
-// four minutes) has actually played - seeking past the middle doesn't.
+// ── Listens: a track counts once per play, after half of it (or four
+// minutes) has actually played - seeking past the middle doesn't. A
+// library song goes to Discover (and the play history behind the Stats
+// page); a streamed one only to the play history.
 let tracking = false
 
 function startListenTracking() {
@@ -214,12 +240,13 @@ function startListenTracking() {
     }
     last = now
     const track = player.currentTrack.value
-    const artist = listenArtist(track)
-    if (counted || !artist) return
+    const report = listenReport(track)
+    if (counted || !report) return
     if (played < listenThreshold(player.duration.value || track.duration))
       return
     counted = true
-    API.recordListen(artist).catch(() => {
+    const send = report.stream ? API.recordStreamListen : API.recordListen
+    send(report.body).catch(() => {
       // Best effort: one listen more or less barely moves the ranking.
     })
   })

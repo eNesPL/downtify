@@ -208,6 +208,27 @@ describe('usePlayer queue', () => {
     expect(player.currentTrack.value.title).toBe('Two')
   })
 
+  it('keeps the shuffled order when an upcoming track is removed', () => {
+    const files = Array.from({ length: 12 }, (_, i) => `A - T${i}.mp3`)
+    player.setPlaylist(files, { startIndex: 0, context: null })
+    player.toggleShuffle()
+    const before = upcoming()
+    const gone = player.upcoming.value[3]
+    player.removeAt(gone.index)
+    expect(upcoming()).toEqual(before.filter((t) => t !== gone.track.title))
+    expect(player.currentTrack.value.title).toBe('T0')
+  })
+
+  it('plays the next shuffled track when the playing one is removed', () => {
+    const files = Array.from({ length: 12 }, (_, i) => `A - T${i}.mp3`)
+    player.setPlaylist(files, { startIndex: 0, context: null })
+    player.toggleShuffle()
+    const [next, ...rest] = upcoming()
+    player.removeAt(player.currentIndex.value)
+    expect(player.currentTrack.value.title).toBe(next)
+    expect(upcoming()).toEqual(rest)
+  })
+
   it('drops deleted files from the queue', () => {
     player.forgetFiles(['A - Two.mp3'])
     expect(titles()).toEqual(['One', 'Three'])
@@ -217,6 +238,21 @@ describe('usePlayer queue', () => {
     player.clearUpcoming()
     expect(titles()).toEqual(['One'])
     expect(upcoming()).toEqual([])
+  })
+
+  it('keeps the volume through a sync alignment and a song change', () => {
+    const saved = []
+    globalThis.localStorage.setItem = (key, value) => saved.push([key, value])
+    player.setVolume(0.3)
+    expect(player.volume.value).toBe(0.3)
+    expect(saved).toContainEqual(['downtify-player-volume', '0.3'])
+    // What a follower's alignment does: speed and seeks only.
+    player.setRateOverride(1.02)
+    player.seek(5)
+    player.setRateOverride(null)
+    player.next()
+    expect(player.volume.value).toBe(0.3)
+    expect(player.getAudio().volume).toBe(0.3)
   })
 
   it('stops after the last track unless repeating', () => {
@@ -240,5 +276,53 @@ describe('usePlayer queue', () => {
     expect(player.sleepAt.value).toBe('track')
     player.setSleepTimer(null)
     expect(player.sleepAt.value).toBe(null)
+  })
+})
+
+// Closing the player bar calls stop(): what it leaves saved must not bring
+// the bar back on the next page load.
+describe('usePlayer stop', () => {
+  let saved
+
+  // A fresh import is a page load: it restores whatever was saved. The
+  // previous load's watcher has saved its last change by then.
+  async function load() {
+    vi.resetModules()
+    const { usePlayer } = await import('../model/player.js')
+    return usePlayer()
+  }
+
+  beforeEach(() => {
+    saved = new Map()
+    globalThis.window = {
+      innerWidth: 1280,
+      location: { protocol: 'http:', hostname: 'localhost', port: '' },
+      addEventListener: () => {},
+    }
+    globalThis.localStorage = {
+      getItem: (key) => saved.get(key) ?? null,
+      setItem: (key, value) => saved.set(key, String(value)),
+      removeItem: (key) => saved.delete(key),
+    }
+    globalThis.Audio = FakeAudio
+  })
+
+  afterEach(() => {
+    delete globalThis.Audio
+  })
+
+  it('forgets the session so a reload keeps the player closed', async () => {
+    let player = await load()
+    player.setPlaylist(['A - One.mp3', 'A - Two.mp3'], {
+      startIndex: 0,
+      context: { type: 'album', title: 'Numbers' },
+    })
+    player = await load()
+    expect(player.currentTrack.value.title).toBe('One')
+
+    player.stop()
+    expect(player.currentTrack.value).toBeFalsy()
+    player = await load()
+    expect(player.currentTrack.value).toBeFalsy()
   })
 })

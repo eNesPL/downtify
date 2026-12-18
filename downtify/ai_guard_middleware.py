@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import Any
 
@@ -9,7 +10,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from . import api
+from .services.state import state
+from .web.deps import request_user_id
 
 PATHS = {
     '/api/discover',
@@ -25,7 +27,7 @@ PATHS = {
 
 
 def filter_result(data: Any, user_id: int) -> Any:
-    engine = api.state.ai_guard
+    engine = state.ai_guard
     if engine is None:
         return data
     if isinstance(data, list):
@@ -55,15 +57,15 @@ class AIGuardMiddleware(BaseHTTPMiddleware):
         if (
             request.url.path not in PATHS
             or response.status_code != 200
-            or api.state.ai_guard is None
+            or state.ai_guard is None
         ):
             return response
         # Added inside GZip middleware, so these bytes are ordinary JSON.
         body = b''.join([chunk async for chunk in response.body_iterator])
         try:
             data = json.loads(body)
-            filtered = await api.asyncio.to_thread(
-                self.filter_result, data, api.request_user_id(request)
+            filtered = await asyncio.to_thread(
+                self.filter_result, data, request_user_id(request)
             )
         except Exception:
             return JSONResponse(

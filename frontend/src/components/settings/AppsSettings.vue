@@ -26,6 +26,17 @@
       </div>
     </SettingGroup>
 
+    <SettingGroup :title="t('apps.iosGroup')" :description="t('apps.iosHint')">
+      <div class="flex flex-col gap-4 px-5 py-4">
+        <p class="text-sm text-pretty text-fg-2">{{ t('apps.iosBody') }}</p>
+        <div class="flex flex-wrap gap-2">
+          <UiButton :href="IOS_REPO" icon="link" icon-right="arrow-up-right">
+            {{ t('apps.iosRepo') }}
+          </UiButton>
+        </div>
+      </div>
+    </SettingGroup>
+
     <!-- This server -->
     <SettingGroup
       :title="t('apps.serverGroup')"
@@ -57,12 +68,29 @@
           </UiButton>
         </form>
         <p v-else-if="info" class="text-sm font-semibold">{{ info.name }}</p>
+        <UiSkeleton v-else-if="!infoLoaded" class="h-4 w-40" />
+        <UiSkeleton v-if="!info && !infoLoaded" class="mt-1 h-3 w-56" />
         <p v-if="info" class="text-[12px] text-faint">
           {{ t('apps.serverId', { id: info.server_id }) }} · Downtify
           {{ info.version }}
         </p>
       </SettingRow>
     </SettingGroup>
+
+    <!-- Subsonic apps: the /rest API and app passwords -->
+    <SubsonicSettings @password-made="loadDevices" />
+
+    <!-- ListenBrainz: one's own plays sent to one's own profile -->
+    <ListenBrainzSettings />
+
+    <!-- Aurral: Downtify as one of its download sources -->
+    <AurralSettings v-if="auth.isAdmin.value" @key-made="loadDevices" />
+
+    <!-- The Spotify companion: your own version of personal mixes -->
+    <SpotifyCompanionSettings
+      v-if="auth.isAdmin.value"
+      @key-made="loadDevices"
+    />
 
     <!-- Paired apps -->
     <SettingGroup
@@ -74,14 +102,24 @@
       "
     >
       <div class="flex items-center justify-between gap-3 px-5 py-4">
-        <p class="text-sm text-muted">
+        <UiSkeleton v-if="!devicesLoaded" class="h-4 w-28" />
+        <p v-else class="text-sm text-muted">
           {{ t('apps.deviceCount', { count: devices.length }) }}
         </p>
         <UiButton variant="primary" icon="plus" @click="openPairing">
           {{ t('apps.pair') }}
         </UiButton>
       </div>
-      <ul v-if="devices.length" class="flex flex-col">
+      <UiSkeletonRows
+        v-if="!devicesLoaded"
+        :count="2"
+        cover="size-10"
+        round
+        action
+        row-class="h-16 px-5"
+        gap="gap-0"
+      />
+      <ul v-else-if="devices.length" class="flex animate-reveal flex-col">
         <li
           v-for="device in devices"
           :key="device.id"
@@ -181,14 +219,20 @@
 <script setup>
 // Settings > Apps: the server's name (an admin changes it), your paired
 // apps - everyone's, for an admin - and pairing a new one to your
-// account, and signing out everywhere. See downtify/auth.py.
+// account, and signing out everywhere. See downtify/auth/core.py.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiInput from '../ui/UiInput.vue'
 import UiModal from '../ui/UiModal.vue'
+import UiSkeleton from '../ui/UiSkeleton.vue'
+import UiSkeletonRows from '../ui/UiSkeletonRows.vue'
 import SettingGroup from './SettingGroup.vue'
 import SettingRow from './SettingRow.vue'
+import AurralSettings from './AurralSettings.vue'
+import ListenBrainzSettings from './ListenBrainzSettings.vue'
+import SubsonicSettings from './SubsonicSettings.vue'
+import SpotifyCompanionSettings from './SpotifyCompanionSettings.vue'
 import API from '/src/model/api'
 import { useAuth } from '/src/model/auth'
 import { useUi } from '/src/model/ui'
@@ -202,12 +246,15 @@ const auth = useAuth()
 
 // The Android client, still in development - no release yet.
 const ANDROID_REPO = 'https://github.com/henriquesebastiao/downtify-android'
+const IOS_REPO = 'https://github.com/michaelmoskie/Downtify-IOS-Client'
 
 const info = ref(null)
 const serverName = ref('')
 const nameError = ref('')
 const savingName = ref(false)
 const devices = ref([])
+const devicesLoaded = ref(false)
+const infoLoaded = ref(false)
 
 function errorOf(err) {
   return err?.response?.data?.detail || t('toast.actionFailed')
@@ -220,6 +267,8 @@ async function loadInfo() {
     serverName.value = res.data.name
   } catch {
     // Shown as missing; the page stays usable.
+  } finally {
+    infoLoaded.value = true
   }
 }
 
@@ -229,6 +278,8 @@ async function loadDevices() {
     devices.value = res.data || []
   } catch {
     devices.value = []
+  } finally {
+    devicesLoaded.value = true
   }
 }
 

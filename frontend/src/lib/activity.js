@@ -1,4 +1,4 @@
-// The activity log's kinds (downtify/activity.py KINDS), as the admins'
+// The activity log's kinds (downtify/auth/activity.py KINDS), as the admins'
 // Activity page shows them. Pure, so they're unit-testable.
 
 export const ACTIVITY_KINDS = [
@@ -11,6 +11,7 @@ export const ACTIVITY_KINDS = [
   'unlike',
   'delete',
   'audio_replaced',
+  'lyrics_offset',
   'library_hidden',
   'library_shown',
   'device_paired',
@@ -32,6 +33,7 @@ const ICONS = {
   unlike: 'heart-outline',
   delete: 'trash',
   audio_replaced: 'retry',
+  lyrics_offset: 'lyrics',
   library_hidden: 'eye-off',
   library_shown: 'eye',
   device_paired: 'monitor',

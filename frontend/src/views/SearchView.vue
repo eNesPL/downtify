@@ -55,110 +55,148 @@
         <UiChips v-model="filter" :items="filters" />
       </div>
 
-      <div v-if="search.loading.value" class="flex flex-col gap-2">
-        <div v-for="n in 6" :key="n" class="flex h-16 items-center gap-3 px-3">
-          <UiSkeleton class="size-11 !rounded-[8px]" />
-          <div class="flex flex-1 flex-col gap-2">
-            <UiSkeleton class="h-3.5 w-1/3" />
-            <UiSkeleton class="h-3 w-1/5" />
-          </div>
+      <Transition name="reveal">
+        <UiSkeletonRows
+          v-if="search.loading.value"
+          :count="6"
+          action
+          :label="t('search.searching')"
+        />
+
+        <UiEmpty
+          v-else-if="search.error.value && !search.songs.value.length"
+          icon="alert"
+          :title="t('search.failed')"
+          :body="search.error.value"
+        >
+          <UiButton icon="refresh" @click="search.searchFor(query)">{{
+            t('common.retry')
+          }}</UiButton>
+        </UiEmpty>
+
+        <UiEmpty
+          v-else-if="!hasResults"
+          icon="search"
+          :title="t('search.noResults')"
+          :body="t('search.noResultsHint')"
+        />
+
+        <div v-else class="flex flex-col gap-8">
+          <section
+            v-if="show('songs') && search.songs.value.length"
+            class="flex flex-col gap-3"
+          >
+            <h2
+              v-if="filter === 'all'"
+              class="text-display text-xl font-semibold"
+            >
+              {{ t('search.songs') }}
+            </h2>
+            <div class="-mx-3 flex flex-col">
+              <SongRow
+                v-for="(song, i) in visibleSongs"
+                :key="song.song_id || song.url"
+                :song="song"
+                :index="i"
+                :songs="visibleSongs"
+              />
+            </div>
+            <button
+              v-if="
+                filter === 'all' &&
+                search.songs.value.length > visibleSongs.length
+              "
+              type="button"
+              class="self-start text-[13px] font-semibold text-muted hover:text-fg"
+              @click="filter = 'songs'"
+            >
+              {{
+                t('search.showAllSongs', { count: search.songs.value.length })
+              }}
+            </button>
+          </section>
+
+          <section
+            v-if="show('albums') && search.albums.value.length"
+            class="flex flex-col gap-4"
+          >
+            <h2
+              v-if="filter === 'all'"
+              class="text-display text-xl font-semibold"
+            >
+              {{ t('search.albums') }}
+            </h2>
+            <div
+              class="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6"
+            >
+              <ReleaseCard
+                v-for="album in visibleAlbums"
+                :key="album.album_id || album.url"
+                :release="album"
+              />
+            </div>
+          </section>
+
+          <section
+            v-if="show('artists') && search.artists.value.length"
+            class="flex flex-col gap-4"
+          >
+            <h2
+              v-if="filter === 'all'"
+              class="text-display text-xl font-semibold"
+            >
+              {{ t('search.artists') }}
+            </h2>
+            <div
+              class="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6"
+            >
+              <ReleaseCard
+                v-for="artist in visibleArtists"
+                :key="artist.artist_id || artist.url"
+                :release="withPhoto(artist)"
+                :fallback="artist.cover_url"
+                round
+              />
+            </div>
+          </section>
+
+          <section
+            v-if="show('videos') && search.videos.value.length"
+            class="flex flex-col gap-4"
+          >
+            <h2
+              v-if="filter === 'all'"
+              class="text-display text-xl font-semibold"
+            >
+              {{ t('search.videos') }}
+            </h2>
+            <div
+              class="grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            >
+              <MusicVideoCard
+                v-for="video in visibleVideos"
+                :key="video.video_id"
+                :video="video"
+                @preview="previewing = $event"
+              />
+            </div>
+            <button
+              v-if="
+                filter === 'all' &&
+                search.videos.value.length > visibleVideos.length
+              "
+              type="button"
+              class="self-start text-[13px] font-semibold text-muted hover:text-fg"
+              @click="filter = 'videos'"
+            >
+              {{
+                t('search.showAllVideos', { count: search.videos.value.length })
+              }}
+            </button>
+          </section>
         </div>
-      </div>
-
-      <UiEmpty
-        v-else-if="search.error.value && !search.songs.value.length"
-        icon="alert"
-        :title="t('search.failed')"
-        :body="search.error.value"
-      >
-        <UiButton icon="refresh" @click="search.searchFor(query)">{{
-          t('common.retry')
-        }}</UiButton>
-      </UiEmpty>
-
-      <UiEmpty
-        v-else-if="!hasResults"
-        icon="search"
-        :title="t('search.noResults')"
-        :body="t('search.noResultsHint')"
-      />
-
-      <template v-else>
-        <section
-          v-if="show('songs') && search.songs.value.length"
-          class="flex flex-col gap-3"
-        >
-          <h2
-            v-if="filter === 'all'"
-            class="text-display text-xl font-semibold"
-          >
-            {{ t('search.songs') }}
-          </h2>
-          <div class="-mx-3 flex flex-col">
-            <SongRow
-              v-for="(song, i) in visibleSongs"
-              :key="song.song_id || song.url"
-              :song="song"
-              :index="i"
-              :songs="visibleSongs"
-            />
-          </div>
-          <button
-            v-if="
-              filter === 'all' &&
-              search.songs.value.length > visibleSongs.length
-            "
-            type="button"
-            class="self-start text-[13px] font-semibold text-muted hover:text-fg"
-            @click="filter = 'songs'"
-          >
-            {{ t('search.showAllSongs', { count: search.songs.value.length }) }}
-          </button>
-        </section>
-
-        <section
-          v-if="show('albums') && search.albums.value.length"
-          class="flex flex-col gap-4"
-        >
-          <h2
-            v-if="filter === 'all'"
-            class="text-display text-xl font-semibold"
-          >
-            {{ t('search.albums') }}
-          </h2>
-          <div
-            class="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6"
-          >
-            <ReleaseCard
-              v-for="album in visibleAlbums"
-              :key="album.album_id || album.url"
-              :release="album"
-            />
-          </div>
-        </section>
-
-        <section
-          v-if="show('artists') && search.artists.value.length"
-          class="flex flex-col gap-4"
-        >
-          <h2
-            v-if="filter === 'all'"
-            class="text-display text-xl font-semibold"
-          >
-            {{ t('search.artists') }}
-          </h2>
-          <div
-            class="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6"
-          >
-            <ReleaseCard
-              v-for="artist in visibleArtists"
-              :key="artist.artist_id || artist.url"
-              :release="artist"
-              round
-            />
-          </div>
-        </section>
-      </template>
+      </Transition>
+      <MusicVideoPreview :video="previewing" @close="previewing = null" />
     </template>
   </div>
 </template>
@@ -171,12 +209,15 @@ import AppIcon from '/src/components/ui/AppIcon.vue'
 import UiButton from '/src/components/ui/UiButton.vue'
 import UiChips from '/src/components/ui/UiChips.vue'
 import UiEmpty from '/src/components/ui/UiEmpty.vue'
-import UiSkeleton from '/src/components/ui/UiSkeleton.vue'
+import UiSkeletonRows from '/src/components/ui/UiSkeletonRows.vue'
 import PageHeader from '/src/components/library/PageHeader.vue'
+import MusicVideoCard from '/src/components/search/MusicVideoCard.vue'
+import MusicVideoPreview from '/src/components/search/MusicVideoPreview.vue'
 import ReleaseCard from '/src/components/search/ReleaseCard.vue'
 import SongRow from '/src/components/search/SongRow.vue'
 import { useSearch } from '/src/model/search'
 import { useLibrary } from '/src/model/library'
+import { knownArtistPhoto } from '/src/lib/artistPhotoProxy'
 import { useI18n } from '/src/i18n'
 
 const { t } = useI18n()
@@ -184,6 +225,8 @@ const route = useRoute()
 const search = useSearch()
 const library = useLibrary()
 const filter = ref('all')
+// The music video being watched before saving it (MusicVideoPreview).
+const previewing = ref(null)
 const recent = useLocalStorage('downtify-recent-searches', [])
 
 watch(
@@ -197,6 +240,7 @@ watch(
   query,
   (value) => {
     filter.value = 'all'
+    previewing.value = null
     if (!value) return
     recent.value = [
       value,
@@ -222,6 +266,17 @@ const filters = computed(() => [
     label: t('search.artists'),
     count: search.artists.value.length,
   },
+  // Only when there are some: library-only mode and a failed lookup
+  // have none to offer.
+  ...(search.videos.value.length
+    ? [
+        {
+          id: 'videos',
+          label: t('search.videos'),
+          count: search.videos.value.length,
+        },
+      ]
+    : []),
 ])
 
 function show(section) {
@@ -232,7 +287,8 @@ const hasResults = computed(
   () =>
     search.songs.value.length ||
     search.albums.value.length ||
-    search.artists.value.length
+    search.artists.value.length ||
+    search.videos.value.length
 )
 
 const visibleSongs = computed(() =>
@@ -241,11 +297,25 @@ const visibleSongs = computed(() =>
 const visibleAlbums = computed(() =>
   filter.value === 'all' ? search.albums.value.slice(0, 6) : search.albums.value
 )
+const visibleVideos = computed(() =>
+  filter.value === 'all' ? search.videos.value.slice(0, 4) : search.videos.value
+)
 const visibleArtists = computed(() =>
   filter.value === 'all'
     ? search.artists.value.slice(0, 6)
     : search.artists.value
 )
+
+// An artist result shows the photo saved in the library when there is one,
+// else its YouTube Music picture relayed by the photo proxy (Google's image
+// CDN throttles a page's burst of hotlinked photos) - and that picture
+// straight from YouTube Music if the proxy can't answer (`fallback`).
+function withPhoto(artist) {
+  return {
+    ...artist,
+    cover_url: knownArtistPhoto(artist.name, artist.cover_url).cover,
+  }
+}
 
 const tips = computed(() => [
   {

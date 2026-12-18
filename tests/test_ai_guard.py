@@ -10,13 +10,19 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
-import main
-from downtify import ai_guard, api
+from downtify import ai_guard
 from downtify import ai_guard_routes as routes
 from downtify.ai_guard import AIGuard, MusicGuardBlocked, classify, source_key
 from downtify.ai_guard_middleware import AIGuardMiddleware, filter_result
 from downtify.ai_guard_store import DEFAULT_POLICY, AIGuardStore
-from downtify.downloader import Downloader
+from downtify.core import paths
+from downtify.downloads.downloader import Downloader
+from downtify.services import activity as activity_service
+from downtify.services import batches as batch_jobs
+from downtify.services import downloads as download_service
+from downtify.services import state as app_state
+from downtify.web import app as web_app
+from downtify.web.routes import downloads as download_routes
 
 VIDEO = 'abcdefghijk'
 COVER = 'lmnopqrstuv'
@@ -42,9 +48,9 @@ def request(user_id=1, admin=False):
 @pytest.fixture
 def guard(tmp_path, monkeypatch):
     engine = AIGuard(AIGuardStore(tmp_path / 'guard.db'))
-    monkeypatch.setattr(api.state, 'ai_guard', engine)
-    monkeypatch.setattr(api.state, 'download_jobs', {})
-    monkeypatch.setattr(api.state, 'background_tasks', set())
+    monkeypatch.setattr(app_state.state, 'ai_guard', engine)
+    monkeypatch.setattr(app_state.state, 'download_jobs', {})
+    monkeypatch.setattr(app_state.state, 'background_tasks', set())
     monkeypatch.setattr(
         ai_guard.stream,
         'video_info_for_recognition',
@@ -198,22 +204,24 @@ def test_opaque_client_bypass_flags_do_nothing(guard):
 
 def test_queue_blocks_before_registering_job(guard):
     with pytest.raises(HTTPException) as error:
-        api._register_job({**SONG, 'name': 'AI cover'}, user_id=1)
+        download_service.register_job({**SONG, 'name': 'AI cover'}, user_id=1)
     assert error.value.status_code == 409
     assert error.value.detail['code'] == 'ai_guard'
-    assert api.state.download_jobs == {}
+    assert app_state.state.download_jobs == {}
 
 
 def test_batch_reports_all_skips_without_creating_jobs(guard):
     songs = [{**SONG, 'name': 'AI cover'}]
     result = asyncio.run(
-        api._submit_playlist_batch(songs, '', generate_m3u=False, user_id=1)
+        batch_jobs.submit_playlist_batch(
+            songs, '', generate_m3u=False, user_id=1
+        )
     )
     assert result['count'] == 0
     assert (
         result['ai_guard_skipped'][0]['assessment']['status'] == 'suspected_ai'
     )
-    assert api.state.download_jobs == {}
+    assert app_state.state.download_jobs == {}
 
 
 def test_confirmed_recording_is_hidden_from_all_recommendation_shapes(
@@ -335,7 +343,7 @@ def test_local_scan_only_reads_owned_metadata_and_never_deletes(
         routes.recognition_routes, 'library_file', lambda file, req: path
     )
     monkeypatch.setattr(
-        api,
+        routes,
         'read_audio_metadata',
         lambda file: {'title': 'AI cover', 'artist': 'Test'},
     )
@@ -360,29 +368,36 @@ def test_local_scan_only_reads_owned_metadata_and_never_deletes(
 def test_album_skips_blocked_tracks_and_keeps_legacy_response_shape(
     guard, monkeypatch
 ):
-    monkeypatch.setattr(api.state, 'downloader', SimpleNamespace())
+    monkeypatch.setattr(app_state.state, 'downloader', SimpleNamespace())
     monkeypatch.setattr(
-        api,
+        download_routes,
         '_songs_for_album_download',
         lambda url: [{**SONG, 'name': 'AI cover'}],
     )
-    monkeypatch.setattr(api, 'log_activity', lambda *a, **kw: asyncio.sleep(0))
+    monkeypatch.setattr(
+        activity_service, 'log_activity', lambda *a, **kw: asyncio.sleep(0)
+    )
     report = asyncio.run(
-        api.download_album_endpoint(request(1), url='album', guard_report=True)
+        download_routes.download_album_endpoint(
+            request(1), url='album', guard_report=True
+        )
     )
     assert report['downloads'] == {}
     assert len(report['ai_guard_skipped']) == 1
     assert (
-        asyncio.run(api.download_album_endpoint(request(1), url='album')) == {}
+        asyncio.run(
+            download_routes.download_album_endpoint(request(1), url='album')
+        )
+        == {}
     )
 
 
 def test_guard_is_wired_after_library_startup(guard, monkeypatch, tmp_path):
     downloader = Downloader(tmp_path / 'downloads')
-    monkeypatch.setattr(main, 'DATABASE_DIR', tmp_path)
-    monkeypatch.setattr(api.state, 'downloader', downloader)
-    main._open_library_stores(tmp_path / 'monitor.db')
-    assert downloader.music_guard is api.state.ai_guard
+    monkeypatch.setattr(paths, 'DATABASE_DIR', tmp_path)
+    monkeypatch.setattr(app_state.state, 'downloader', downloader)
+    web_app._open_library_stores(tmp_path / 'monitor.db')
+    assert downloader.music_guard is app_state.state.ai_guard
     assert downloader.music_guard is not None
 
 

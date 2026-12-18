@@ -48,6 +48,14 @@
       <button
         type="button"
         role="columnheader"
+        class="text-left uppercase max-xl:hidden"
+        @click="sortBy('releaseDate')"
+      >
+        {{ t('track.releaseDate') }}<SortMark field="releaseDate" />
+      </button>
+      <button
+        type="button"
+        role="columnheader"
         class="text-right"
         @click="sortBy('duration')"
       >
@@ -65,7 +73,7 @@
     >
       <div
         v-for="row in rows"
-        :key="row.track.file"
+        :key="trackRowKey(row.track)"
         role="row"
         class="group grid h-14 items-center gap-3 rounded-[10px] px-3 transition-colors select-none"
         :class="[
@@ -80,6 +88,9 @@
         :style="
           virtual ? { transform: `translateY(${row.start}px)` } : undefined
         "
+        :draggable="drag.enabled.value && row.track.file ? 'true' : undefined"
+        @dragstart="onDragStart($event, row)"
+        @dragend="drag.end"
         @click="onRowClick($event, row)"
         @dblclick="playRow(row)"
         @contextmenu="openMenu($event, row)"
@@ -103,7 +114,7 @@
             <span class="tabular group-hover:hidden">{{
               numbering === 'track'
                 ? row.track.trackNumber || '–'
-                : positions?.get(row.track.file) || row.index + 1
+                : positions?.get(trackRowKey(row.track)) || row.index + 1
             }}</span>
             <button
               type="button"
@@ -162,14 +173,18 @@
                 class="mr-1.5 inline-block rounded-[4px] border border-line-3 px-1 text-[10px] font-semibold text-faint md:hidden"
                 >{{ row.track.format }}</span
               >
-              <RouterLink
-                v-if="row.track.albumArtist && linkArtist"
-                :to="{ name: 'Artist', query: { name: row.track.albumArtist } }"
-                class="hover:text-fg hover:underline"
-                @click.stop
-                >{{ row.track.artist }}</RouterLink
+              <span
+                v-if="guestOf && isGuestOn(row.track, guestOf)"
+                class="mr-1.5 inline-block rounded-[4px] border border-line-3 px-1 text-[10px] font-semibold text-faint"
+                >{{ t('artist.guest') }}</span
               >
-              <template v-else>{{ row.track.artist }}</template>
+              <TrackArtistLinks
+                :artists="row.track.artists"
+                :fallback="row.track.artist"
+                :plain="!linkArtist"
+                only-known
+                search-missing
+              />
             </p>
           </div>
         </div>
@@ -200,13 +215,16 @@
         >
           {{ row.track.added ? timeAgo(row.track.added, locale) : '' }}
         </span>
+        <span class="truncate text-[13px] text-muted max-xl:hidden">
+          {{ row.track.releaseDate }}
+        </span>
         <span class="tabular text-right text-[13px] text-muted max-md:hidden">
           {{ row.track.duration ? formatDuration(row.track.duration) : '' }}
         </span>
         <span class="flex items-center justify-end" @click.stop>
           <LikeButton :file="row.track.file" />
           <UiMenu
-            :ref="(el) => (menus[row.track.file] = el)"
+            :ref="(el) => (menus[trackRowKey(row.track)] = el)"
             :items="menuItems(row)"
             :label="t('common.more')"
             size="sm"
@@ -214,6 +232,12 @@
         </span>
       </div>
     </div>
+    <MetadataEditor
+      v-if="editingTrack"
+      :open="true"
+      :tracks="[editingTrack]"
+      @close="editingTrack = null"
+    />
   </div>
 </template>
 
@@ -225,13 +249,18 @@ import CoverArt from '../ui/CoverArt.vue'
 import EqBars from '../ui/EqBars.vue'
 import ExplicitBadge from '../ui/ExplicitBadge.vue'
 import UiMenu from '../ui/UiMenu.vue'
+import MetadataEditor from './MetadataEditor.vue'
 import LikeButton from '../player/LikeButton.vue'
+import TrackArtistLinks from './TrackArtistLinks.vue'
 import { useAuth } from '/src/model/auth'
 import { useLibrary } from '/src/model/library'
 import { usePlayer } from '/src/model/player'
 import { useTrackActions } from '/src/model/trackActions'
 import { usePlaylistActions } from '/src/model/playlistActions'
+import { useTrackDragSource } from '/src/model/trackDrag'
 import { formatDuration, timeAgo } from '/src/lib/format'
+import { isGuestOn, trackRowKey } from '/src/lib/library'
+import { draggedTracks } from '/src/lib/trackDrag'
 import { useI18n } from '/src/i18n'
 
 const props = defineProps({
@@ -243,20 +272,25 @@ const props = defineProps({
   showCover: { type: Boolean, default: true },
   linkArtist: { type: Boolean, default: true },
   numbering: { type: String, default: 'index' },
-  // file -> place in the whole list, numbered instead of the row's own
-  // place while a filtered list is shown (a playlist search).
+  // trackRowKey -> place in the whole list, numbered instead of the
+  // row's own place while a filtered list is shown (a playlist search).
   positions: { type: Map, default: null },
   header: { type: Boolean, default: true },
   sort: { type: Object, default: null },
   hideMenu: { type: Array, default: () => [] },
+  // On an artist's page: their name, so the tracks they only guest on
+  // are labelled as such.
+  guestOf: { type: String, default: '' },
 })
 const emit = defineEmits(['update:selected', 'update:sort'])
 
+const editingTrack = ref(null)
 const auth = useAuth()
 const library = useLibrary()
 const player = usePlayer()
 const actions = useTrackActions()
 const playlistActions = usePlaylistActions()
+const drag = useTrackDragSource()
 const { t, locale } = useI18n()
 const root = ref(null)
 const menus = {}
@@ -274,18 +308,18 @@ const gridClass = computed(() => {
     selectable.value
       ? props.showAlbum
         ? props.showAdded
-          ? 'md:grid-cols-[28px_32px_minmax(0,1fr)_64px_72px] lg:grid-cols-[28px_32px_minmax(0,2fr)_minmax(0,1.3fr)_64px_72px] xl:grid-cols-[28px_32px_minmax(0,2fr)_minmax(0,1.3fr)_72px_120px_64px_72px]'
-          : 'md:grid-cols-[28px_32px_minmax(0,1fr)_64px_72px] lg:grid-cols-[28px_32px_minmax(0,2fr)_minmax(0,1.3fr)_64px_72px] xl:grid-cols-[28px_32px_minmax(0,2fr)_minmax(0,1.3fr)_72px_64px_72px]'
+          ? 'md:grid-cols-[28px_32px_minmax(0,1fr)_64px_72px] lg:grid-cols-[28px_32px_minmax(0,2fr)_minmax(0,1.3fr)_64px_72px] xl:grid-cols-[28px_32px_minmax(0,2fr)_minmax(0,1.3fr)_72px_120px_72px_64px_72px]'
+          : 'md:grid-cols-[28px_32px_minmax(0,1fr)_64px_72px] lg:grid-cols-[28px_32px_minmax(0,2fr)_minmax(0,1.3fr)_64px_72px] xl:grid-cols-[28px_32px_minmax(0,2fr)_minmax(0,1.3fr)_72px_72px_64px_72px]'
         : props.showAdded
-          ? 'md:grid-cols-[28px_32px_minmax(0,1fr)_64px_72px] xl:grid-cols-[28px_32px_minmax(0,1fr)_72px_120px_64px_72px]'
-          : 'md:grid-cols-[28px_32px_minmax(0,1fr)_64px_72px] xl:grid-cols-[28px_32px_minmax(0,1fr)_72px_64px_72px]'
+          ? 'md:grid-cols-[28px_32px_minmax(0,1fr)_64px_72px] xl:grid-cols-[28px_32px_minmax(0,1fr)_72px_120px_72px_64px_72px]'
+          : 'md:grid-cols-[28px_32px_minmax(0,1fr)_64px_72px] xl:grid-cols-[28px_32px_minmax(0,1fr)_72px_72px_64px_72px]'
       : props.showAlbum
         ? props.showAdded
-          ? 'md:grid-cols-[32px_minmax(0,1fr)_64px_72px] lg:grid-cols-[32px_minmax(0,2fr)_minmax(0,1.3fr)_64px_72px] xl:grid-cols-[32px_minmax(0,2fr)_minmax(0,1.3fr)_72px_120px_64px_72px]'
-          : 'md:grid-cols-[32px_minmax(0,1fr)_64px_72px] lg:grid-cols-[32px_minmax(0,2fr)_minmax(0,1.3fr)_64px_72px] xl:grid-cols-[32px_minmax(0,2fr)_minmax(0,1.3fr)_72px_64px_72px]'
+          ? 'md:grid-cols-[32px_minmax(0,1fr)_64px_72px] lg:grid-cols-[32px_minmax(0,2fr)_minmax(0,1.3fr)_64px_72px] xl:grid-cols-[32px_minmax(0,2fr)_minmax(0,1.3fr)_72px_120px_72px_64px_72px]'
+          : 'md:grid-cols-[32px_minmax(0,1fr)_64px_72px] lg:grid-cols-[32px_minmax(0,2fr)_minmax(0,1.3fr)_64px_72px] xl:grid-cols-[32px_minmax(0,2fr)_minmax(0,1.3fr)_72px_72px_64px_72px]'
         : props.showAdded
-          ? 'md:grid-cols-[32px_minmax(0,1fr)_64px_72px] xl:grid-cols-[32px_minmax(0,1fr)_72px_120px_64px_72px]'
-          : 'md:grid-cols-[32px_minmax(0,1fr)_64px_72px] xl:grid-cols-[32px_minmax(0,1fr)_72px_64px_72px]',
+          ? 'md:grid-cols-[32px_minmax(0,1fr)_64px_72px] xl:grid-cols-[32px_minmax(0,1fr)_72px_120px_72px_64px_72px]'
+          : 'md:grid-cols-[32px_minmax(0,1fr)_64px_72px] xl:grid-cols-[32px_minmax(0,1fr)_72px_72px_64px_72px]',
   ]
 })
 
@@ -385,7 +419,13 @@ function onRowClick(event, row) {
 }
 
 function openMenu(event, row) {
-  menus[row.track.file]?.openAt(event)
+  menus[trackRowKey(row.track)]?.openAt(event)
+}
+
+// A row dragged onto a playlist takes the selection along when it is
+// part of it (model/trackDrag.js).
+function onDragStart(event, row) {
+  drag.start(event, draggedTracks(row.track, props.tracks, props.selected))
 }
 
 function menuItems(row) {
@@ -395,18 +435,31 @@ function menuItems(row) {
     context: props.context,
     hide: props.hideMenu,
   })
+  if (row.track.file)
+    items.unshift({
+      label: 'Edit metadata',
+      action: () => {
+        editingTrack.value = row.track
+      },
+    })
   const addItems = playlistActions.addMenuItems([row.track])
   if (addItems.length) {
     const queueAt = items.findIndex((item) => item.icon === 'queue')
     const at = queueAt >= 0 ? queueAt + 1 : 3
     items.splice(at, 0, { divider: true }, ...addItems)
   }
+  if (props.context?.manual || props.context?.imported) {
+    // Playlist editing is scoped to this collection. File deletion remains
+    // available from the library.
+    const fileDelete = items.find((item) => item.icon === 'trash')
+    if (fileDelete) fileDelete.hidden = true
+  }
   if (props.context?.manual && props.context?.playlistName) {
     const playlist = playlistActions
       .manuals()
       .find((item) => item.name === props.context.playlistName)
     if (playlist) {
-      const trashAt = items.findIndex((item) => item.danger)
+      const trashAt = items.findIndex((item) => item.icon === 'trash')
       items.splice(trashAt >= 0 ? trashAt : items.length, 0, {
         label: t('playlists.removeTrack'),
         icon: 'x',

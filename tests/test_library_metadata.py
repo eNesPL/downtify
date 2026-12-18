@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from mutagen.id3 import ID3, TALB, TDRC, TIT2, TPE1, TPE2, TRCK
 
-from downtify.library_metadata import (
+from downtify.library.metadata import (
     library_entry_for_file,
     read_audio_metadata,
 )
@@ -59,6 +59,7 @@ def test_library_entry_includes_album_and_file_details(tmp_path):
     assert entry['album_artist'] == 'Artist'
     assert entry['track_number'] == 3
     assert entry['year'] == '2024'
+    assert entry['release_date'] == '2024-05-01'
     assert entry['duration'] == 0.0  # not a decodable audio stream
     assert entry['size'] == track.stat().st_size
     assert entry['added'] == int(track.stat().st_mtime)

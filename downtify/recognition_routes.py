@@ -9,9 +9,21 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from . import api, recognition, recognition_tags
-from .library_catalog import list_library_entries
+from . import recognition, recognition_tags
+from .library.catalog import list_library_entries, resolve_library_file
+from .library.metadata import read_audio_metadata
+from .player import stream
 from .recognition_store import ACTIVE, RecognitionStore
+from .services import (
+    access,
+    library_events,
+    ownership,
+    state as app_state,
+)
+from .services.state import state
+from .sources import providers
+from .web.deps import request_is_admin, request_user_id
+from .web.routes import library_tools as library_tools_routes
 
 router = APIRouter(prefix='/api/music')
 
@@ -40,18 +52,18 @@ class TagsInput(BaseModel):
 
 
 def store() -> RecognitionStore:
-    if api.state.recognition is None:
+    if state.recognition is None:
         raise HTTPException(503, 'Recognition store is not ready')
-    return api.state.recognition
+    return state.recognition
 
 
 def library_file(file: str, request: Request) -> Path:
     """Resolve through the existing library boundary and ownership rules."""
-    full = api.resolve_library_file(file, api.library_context())
+    full = resolve_library_file(file, app_state.library_context())
     if full is None:
         raise HTTPException(404, 'Library file not found')
-    allowed = api.allowed_entry_keys(request)
-    if allowed is not None and api.stored_content_key(file) not in allowed:
+    allowed = access.allowed_entry_keys(request)
+    if allowed is not None and ownership.stored_content_key(file) not in allowed:
         raise HTTPException(404, 'Library file not found')
     return full
 
@@ -64,7 +76,7 @@ def source_for(payload: RecognizeInput, request: Request) -> dict[str, Any]:
     if payload.file:
         file = payload.file.strip().replace('\\', '/')
         full = library_file(file, request)
-        tags = api.read_audio_metadata(full)
+        tags = read_audio_metadata(full)
         stat = full.stat()
         return {
             'key': f'file:{file}',
@@ -84,7 +96,7 @@ def source_for(payload: RecognizeInput, request: Request) -> dict[str, Any]:
 
 
 def checked_job(job_id: str, request: Request) -> dict[str, Any]:
-    job = store().get(job_id, api.request_user_id(request))
+    job = store().get(job_id, request_user_id(request))
     if job is None:
         raise HTTPException(404, 'Recognition not found')
     if job['source'].get('file'):
@@ -96,10 +108,10 @@ async def run_job(
     job: dict[str, Any], user_id: int, cookies: str, path: Path | None
 ) -> None:
     db = store()
-    if api.state.recognition_semaphore is None:
-        api.state.recognition_semaphore = asyncio.Semaphore(2)
+    if state.recognition_semaphore is None:
+        state.recognition_semaphore = asyncio.Semaphore(2)
     try:
-        async with api.state.recognition_semaphore:
+        async with state.recognition_semaphore:
             await asyncio.to_thread(db.update, job['id'], user_id, 'running')
             result = await asyncio.to_thread(
                 recognition.recognize,
@@ -134,7 +146,7 @@ def recognition_capabilities() -> dict[str, Any]:
 
 @router.get('/recognition')
 def recent_recognition(request: Request) -> list[dict[str, Any]]:
-    jobs = store().recent(api.request_user_id(request))
+    jobs = store().recent(request_user_id(request))
     visible = []
     for job in jobs:
         try:
@@ -152,7 +164,7 @@ async def start_recognition(
 ) -> dict[str, Any]:
     source = await asyncio.to_thread(source_for, payload, request)
     source['use_audio'] = payload.use_audio
-    user_id = api.request_user_id(request)
+    user_id = request_user_id(request)
     try:
         job, created = await asyncio.to_thread(
             store().create, source, user_id, retry=payload.retry
@@ -165,8 +177,8 @@ async def start_recognition(
             if source.get('file')
             else None
         )
-        cookies = api.stream.resolve_cookies_file(api.state.cookies_store)
-        api.spawn_task(
+        cookies = stream.resolve_cookies_file(state.cookies_store)
+        app_state.spawn_task(
             run_job(job, user_id, cookies, path),
             name=f'recognition-{job["id"]}',
         )
@@ -183,8 +195,8 @@ async def scan_library(payload: ScanInput, request: Request) -> dict[str, Any]:
     """Queue the next ten unseen files. Persisted jobs are the checkpoint."""
     entries = await asyncio.to_thread(
         list_library_entries,
-        api.library_context(),
-        allowed_keys=api.allowed_entry_keys(request),
+        app_state.library_context(),
+        allowed_keys=access.allowed_entry_keys(request),
     )
     jobs: list[dict[str, Any]] = []
     remaining = 0
@@ -193,7 +205,7 @@ async def scan_library(payload: ScanInput, request: Request) -> dict[str, Any]:
         if not file:
             continue
         previous = await asyncio.to_thread(
-            store().latest, f'file:{file}', api.request_user_id(request)
+            store().latest, f'file:{file}', request_user_id(request)
         )
         if previous and not (
             payload.retry_failed
@@ -234,7 +246,7 @@ def decide_recognition(
         raise HTTPException(409, 'Wait for recognition to finish')
     if payload.action == 'reject':
         return store().update(
-            job_id, api.request_user_id(request), 'rejected', selected=None
+            job_id, request_user_id(request), 'rejected', selected=None
         )
     selected = {}
     if payload.candidate_index is not None:
@@ -260,7 +272,7 @@ def decide_recognition(
                 409, 'The library file changed; run recognition again'
             )
     return store().update(
-        job_id, api.request_user_id(request), 'accepted', selected=selected
+        job_id, request_user_id(request), 'accepted', selected=selected
     )
 
 
@@ -268,7 +280,7 @@ def approved_seed(
     file: str, url: str, request: Request
 ) -> dict[str, Any] | None:
     source = source_for(RecognizeInput(file=file, url=url), request)
-    job = store().approved(source['key'], api.request_user_id(request))
+    job = store().approved(source['key'], request_user_id(request))
     if job and file:
         previous = job['source']
         if (source['size'], source['mtime_ns']) != (
@@ -295,11 +307,11 @@ def _edit_tags(
     full = library_file(file, request)
     if job['status'] != 'accepted':
         raise HTTPException(409, 'Approve the song identity first')
-    if not api.state.settings_path:
+    if not state.settings_path:
         raise HTTPException(503, 'Server data directory is not ready')
     # Only a server-created id can reach here (checked_job read it from DB).
-    backup = api.state.settings_path.parent / 'recognition-backups' / job['id']
-    old_key = api.stored_content_key(file)
+    backup = state.settings_path.parent / 'recognition-backups' / job['id']
+    old_key = ownership.stored_content_key(file)
     try:
         if action == 'apply':
             stat = full.stat()
@@ -330,7 +342,7 @@ def _edit_tags(
         try:
             result = store().update(
                 job['id'],
-                api.request_user_id(request),
+                request_user_id(request),
                 'accepted',
                 source=source,
                 tag_backup=action == 'apply',
@@ -343,8 +355,8 @@ def _edit_tags(
             raise
         if action == 'undo':
             backup.unlink(missing_ok=True)
-        api._after_replacement(file, full, old_key)
-        api.announce_library_changed()
+        library_tools_routes.after_replacement(file, full, old_key)
+        library_events.announce_library_changed()
         return result
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
@@ -354,7 +366,7 @@ def _edit_tags(
 async def edit_recognized_tags(
     job_id: str, payload: TagsInput, request: Request
 ) -> dict[str, Any]:
-    if not api.request_is_admin(request):
+    if not request_is_admin(request):
         raise HTTPException(403, 'This needs an admin')
     job = checked_job(job_id, request)
     file = str(job['source'].get('file') or '')
@@ -362,15 +374,15 @@ async def edit_recognized_tags(
         raise HTTPException(
             400, 'Tag correction requires a local library file'
         )
-    if file in api._replacing:
+    if file in library_tools_routes._replacing:
         raise HTTPException(409, 'This file is already being edited')
-    api._replacing.add(file)
+    library_tools_routes._replacing.add(file)
     try:
         return await asyncio.to_thread(
             _edit_tags, job, request, payload.action
         )
     finally:
-        api._replacing.discard(file)
+        library_tools_routes._replacing.discard(file)
 
 
 @router.get('/similar')
@@ -387,7 +399,7 @@ async def similar_for_source(
         artist, track = job['selected']['artist'], job['selected']['title']
     try:
         result = await asyncio.to_thread(
-            api.providers.youtube_similar_tracks, artist, track, limit=limit
+            providers.youtube_similar_tracks, artist, track, limit=limit
         )
     except ValueError as exc:
         raise HTTPException(502, str(exc)) from exc

@@ -1,11 +1,55 @@
 import { ref, computed, watch } from 'vue'
 
 import API from '/src/model/api'
+import { libraryOnly } from '/src/model/musicPolicy'
 import { useAuth } from '/src/model/auth'
 import { currentLocale } from '/src/i18n'
 import { needsLanguageSync, splitUiLanguage } from '/src/lib/uiLanguage'
 
+// The slskd quality ladder of a new install. Keep it equal, key for key,
+// to DEFAULT_LADDER in downtify/sources/quality_ladder.py.
+export const DEFAULT_SLSKD_LADDER = Object.freeze({
+  bands: Object.freeze({
+    lossless: false,
+    high: true,
+    mid: true,
+    low: true,
+    poor: true,
+    trash: false,
+    unknown: false,
+  }),
+  harder_after: 'mid',
+  youtube_after: 'low',
+  formats: Object.freeze(['mp3', 'm4a', 'ogg', 'opus']),
+  band_floors: Object.freeze({
+    high: 300,
+    mid: 240,
+    low: 180,
+    poor: 96,
+    trash: 0,
+  }),
+  format_overrides: Object.freeze({}),
+  order: 'quality',
+  prefer_bitrate: false,
+  search_harder: true,
+  harder_timeout_seconds: 300,
+  backup_timeout_seconds: 180,
+})
+
+/** A copy of the default ladder that can be edited. */
+export function defaultSlskdLadder() {
+  return JSON.parse(JSON.stringify(DEFAULT_SLSKD_LADDER))
+}
+
+// Settings saved before slskd existed come back without a ladder (null).
+function withLadder(slskd) {
+  return slskd.ladder && typeof slskd.ladder === 'object'
+    ? slskd
+    : { ...slskd, ladder: defaultSlskdLadder() }
+}
+
 const settings = ref({
+  library_only: false,
   audio_providers: ['youtube-music'],
   deemix: {
     enabled: false,
@@ -21,10 +65,12 @@ const settings = ref({
     api_key: '',
     source_dir: '/slskd',
     leave_in_place: true,
+    keep_file_cover: false,
     timeout_seconds: 20,
     search_retries: 5,
     search_poll_seconds: 15,
     download_attempts: 5,
+    outage_pause_after: 25,
     poll_interval_seconds: 5,
     poll_max_attempts: 60,
     download_timeout_seconds: 600,
@@ -33,7 +79,15 @@ const settings = ref({
     duration_tolerance_percent: 15,
     mix_duration_tolerance_percent: 50,
     extensions: ['mp3', 'flac'],
+    strict_format_priority: false,
+    extensions_whitelist: false,
     min_bitrate: 256,
+    advanced: false,
+    unknown_bitrate: 'auto',
+    format_min_bitrate: {},
+    max_bitrate: 0,
+    prefer_bitrate: false,
+    ladder: defaultSlskdLadder(),
   },
   external_library: {
     primary_folder: '',
@@ -41,10 +95,13 @@ const settings = ref({
   },
   lyrics_providers: [''],
   download_lyrics: true,
+  lyrics_synced_only: false,
   lyrics_lrc_beside: true,
   lyrics_lrc_dir: '/data/lyrics',
   format: '',
   bitrate: '320',
+  cover_min_resolution: 0,
+  cover_largest: false,
   output: '',
   generate_m3u: true,
   download_cover_art_playlists: true,
@@ -52,6 +109,9 @@ const settings = ref({
   download_cover_art_artist_banner: false,
   sync_navidrome: true,
   allow_playlist_sharing: true,
+  per_user_library: false,
+  user_folders: false,
+  discover_navidrome_plays: false,
   navidrome: {
     enabled: false,
     url: '',
@@ -60,22 +120,48 @@ const settings = ref({
     admin_username: '',
     admin_password: '',
     public_playlist: false,
+    m3u_import: false,
     scan_after_download: true,
+    scan_when_idle: false,
     scan_wait_seconds: 120,
     scan_poll_seconds: 30,
     client_name: 'Downtify',
     api_version: '1.16.1',
   },
+  navidrome_ratings: {
+    repeat: 'off',
+    skip_rated: true,
+    skip_starred: false,
+    grading: 'absolute',
+  },
   organize_by_artist: true,
   cache_cover_art: false,
   organize_by_album: true,
+  match_folder_case: true,
   max_parallel_downloads: 3,
+  maintenance_download_slots: 0,
+  min_free_space_gb: 5,
+  memory_budget_gb: 0,
   download_delay_seconds: 0,
   max_track_duration_seconds: 600,
   external_sync_delay_seconds: 0,
-  cover_resolution: 600,
+  cover_resolution: 1200,
   download_cover_art: true,
   overwrite_existing_files: true,
+  overwrite_keep_better: false,
+  artist_watch_deezer: true,
+  artist_watch_musicbrainz: true,
+  artist_watch_musicbrainz_kinds: ['mixtape', 'soundtrack'],
+  artist_watch_complete_albums: false,
+  write_isrc: true,
+  write_replaygain: false,
+  acoustid_enabled: false,
+  aurral_enabled: false,
+  subsonic_enabled: true,
+  subsonic_online_search: true,
+  avoid_formats: [],
+  keep_youtube_original: false,
+  verify_downloaded_audio: true,
   search_albums: true,
   mini_player_enabled: true,
 })
@@ -90,12 +176,18 @@ const MIN_TRACK_DURATION_SECONDS = 0
 const MAX_TRACK_DURATION_SECONDS = 21600
 
 const MIN_COVER_RESOLUTION = 300
-const MAX_COVER_RESOLUTION = 1200
+const MAX_COVER_RESOLUTION = 3000
 
 const settingsOptions = {
-  audio_providers: ['youtube', 'youtube-music', 'slskd', 'deemix'],
+  audio_providers: [
+    'youtube',
+    'youtube-music',
+    'soundcloud',
+    'slskd',
+    'deemix',
+  ],
   lyrics_providers: ['lrclib', 'genius', 'musixmatch', 'azlyrics'],
-  format: ['mp3', 'flac', 'ogg', 'opus', 'm4a'],
+  format: ['mp3', 'flac', 'ogg', 'opus', 'm4a', 'original'],
   bitrate: ['128', '192', '256', '320'],
   max_parallel_downloads_presets: [1, 2, 3, 5, 8],
   max_parallel_downloads_min: MIN_PARALLEL_DOWNLOADS,
@@ -109,7 +201,8 @@ const settingsOptions = {
   external_sync_delay_seconds_presets: [0, 5, 15, 30, 60],
   external_sync_delay_seconds_min: MIN_DOWNLOAD_DELAY_SECONDS,
   external_sync_delay_seconds_max: MAX_DOWNLOAD_DELAY_SECONDS,
-  cover_resolution_presets: [300, 600, 800, 1000, 1200],
+  cover_resolution_presets: [600, 1000, 1200, 1400, 2000],
+  cover_min_resolution_presets: [0, 600, 1000, 1200],
   cover_resolution_min: MIN_COVER_RESOLUTION,
   cover_resolution_max: MAX_COVER_RESOLUTION,
   output: '{artists} - {title}.{output-ext}',
@@ -206,9 +299,13 @@ function loadServerSettings() {
       settings.value = {
         ...settings.value,
         ...rest,
-        slskd: { ...settings.value.slskd, ...(rest.slskd || {}) },
+        slskd: withLadder({ ...settings.value.slskd, ...(rest.slskd || {}) }),
         deemix: { ...settings.value.deemix, ...(rest.deemix || {}) },
         navidrome: { ...settings.value.navidrome, ...(rest.navidrome || {}) },
+        navidrome_ratings: {
+          ...settings.value.navidrome_ratings,
+          ...(rest.navidrome_ratings || {}),
+        },
         external_library: {
           ...settings.value.external_library,
           ...(rest.external_library || {}),
@@ -291,9 +388,13 @@ async function saveSettings() {
     settings.value = {
       ...settings.value,
       ...rest,
-      slskd: { ...settings.value.slskd, ...(rest.slskd || {}) },
+      slskd: withLadder({ ...settings.value.slskd, ...(rest.slskd || {}) }),
       deemix: { ...settings.value.deemix, ...(rest.deemix || {}) },
       navidrome: { ...settings.value.navidrome, ...(rest.navidrome || {}) },
+      navidrome_ratings: {
+        ...settings.value.navidrome_ratings,
+        ...(rest.navidrome_ratings || {}),
+      },
       external_library: {
         ...settings.value.external_library,
         ...(rest.external_library || {}),
@@ -304,6 +405,7 @@ async function saveSettings() {
       },
     }
     saved.value = snapshot()
+    libraryOnly.value = rest.library_only === true
     isSaved.value = true
     return true
   } catch (error) {
@@ -320,9 +422,33 @@ async function saveSettings() {
   }
 }
 
+/**
+ * Save only the Deezer ratings options (the Maintenance page edits them
+ * on their own). The settings page keeps its other unsaved edits: the
+ * confirmed copy changes for these options only.
+ */
+async function saveRatingsOptions() {
+  const res = await API.setSettings({
+    navidrome_ratings: settings.value.navidrome_ratings,
+  })
+  const confirmed = {
+    ...settings.value.navidrome_ratings,
+    ...(res.data?.navidrome_ratings || {}),
+  }
+  settings.value.navidrome_ratings = confirmed
+  try {
+    const last = JSON.parse(saved.value || '{}')
+    last.navidrome_ratings = { ...(last.navidrome_ratings || {}), ...confirmed }
+    saved.value = JSON.stringify(last)
+  } catch {
+    saved.value = snapshot()
+  }
+}
+
 export function useSettingsManager() {
   return {
     saveSettings,
+    saveRatingsOptions,
     reset,
     rememberExternalFolders,
     settings,

@@ -6,8 +6,11 @@ import asyncio
 import json
 import shutil
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, Iterator
+from xml.etree import ElementTree
 
 import pytest
 from fastapi import HTTPException
@@ -15,22 +18,24 @@ from mutagen.mp3 import MP3
 from mutagen.mp4 import MP4
 from starlette.requests import Request
 
-from downtify import api, monitor
-from downtify.auth import Principal
-from downtify.downloader import Downloader
-from downtify.library_catalog import (
+from downtify.auth.core import Principal
+from downtify.downloads.downloader import Downloader
+from downtify.library.catalog import (
     PODCASTS_DIRNAME,
     LibraryContext,
     library_context_from_state,
     list_library_paths,
 )
-from downtify.library_delete import _delete_audio_under_dir
-from downtify.library_reconcile import build_disk_content_index
-from downtify.monitor import (
+from downtify.library.delete import _delete_audio_under_dir
+from downtify.library.reconcile import build_disk_content_index
+from downtify.metadata import spotify
+from downtify.monitor import core as monitor
+from downtify.monitor.core import (
     KIND_PODCAST,
     PlaylistMonitorDB,
 )
-from downtify.podcasts import (
+from downtify.player import podcasts
+from downtify.player.podcasts import (
     EpisodeInfo,
     PodcastFeedNotFoundError,
     PodcastStore,
@@ -41,6 +46,8 @@ from downtify.podcasts import (
     parse_feed_bytes,
     strip_html,
 )
+from downtify.services import state as app_state
+from downtify.web.routes import podcasts as podcasts_routes
 
 # ── a realistic-but-small feed, entirely offline ────────────────────────
 SAMPLE_FEED = b"""<?xml version="1.0" encoding="UTF-8"?>
@@ -188,6 +195,285 @@ def test_parse_feed_publish_dates_are_iso_utc_and_in_order():
 def test_parse_feed_survives_garbage_bytes_without_raising():
     feed = parse_feed_bytes(b'not xml at all <<<', 'https://example.com/x')
     assert feed.episodes == []
+
+
+def _feed_with_enclosures(
+    feed_format: str, enclosures: list[tuple[str, str | None]]
+) -> bytes:
+    if feed_format == 'atom':
+        root = ElementTree.Element('feed', xmlns='http://www.w3.org/2005/Atom')
+        channel = root
+        entry_tag = 'entry'
+    else:
+        root = ElementTree.Element('rss', version='2.0')
+        channel = ElementTree.SubElement(root, 'channel')
+        entry_tag = 'item'
+    ElementTree.SubElement(channel, 'title').text = 'Attachment Show'
+    entry = ElementTree.SubElement(channel, entry_tag)
+    ElementTree.SubElement(entry, 'title').text = 'An Episode'
+    for url, mime in enclosures:
+        if feed_format == 'atom':
+            enclosure = ElementTree.SubElement(
+                entry, 'link', rel='enclosure', href=url
+            )
+        else:
+            enclosure = ElementTree.SubElement(entry, 'enclosure', url=url)
+        if mime is not None:
+            enclosure.set('type', mime)
+    return ElementTree.tostring(root, encoding='utf-8')
+
+
+@pytest.mark.parametrize('feed_format', ['rss', 'atom'])
+@pytest.mark.parametrize(
+    'attachment_type',
+    ['application/pdf', 'image/jpeg', 'text/html', 'video/mp4'],
+)
+def test_parse_feed_selects_audio_after_non_audio_attachments(
+    feed_format: str, attachment_type: str
+) -> None:
+    content = _feed_with_enclosures(
+        feed_format,
+        [
+            ('https://example.com/attachment', attachment_type),
+            ('https://example.com/episode.mp3', 'audio/mpeg'),
+        ],
+    )
+    feed = parse_feed_bytes(content, 'https://example.com/feed')
+    assert len(feed.episodes) == 1
+    episode = feed.episodes[0]
+    assert episode.enclosure_url == 'https://example.com/episode.mp3'
+    assert episode.enclosure_type == 'audio/mpeg'
+    assert episode.guid == episode.enclosure_url
+
+
+@pytest.mark.parametrize('feed_format', ['rss', 'atom'])
+def test_parse_feed_drops_entries_with_only_non_audio_attachments(
+    feed_format: str,
+) -> None:
+    content = _feed_with_enclosures(
+        feed_format,
+        [
+            ('https://example.com/notes.pdf', 'application/pdf'),
+            ('https://example.com/image.jpg', 'image/jpeg'),
+            ('https://example.com/page', 'text/html'),
+            ('https://example.com/video.mp4', 'video/mp4'),
+        ],
+    )
+    assert parse_feed_bytes(content, 'https://example.com/feed').episodes == []
+
+
+def test_parse_feed_drops_atom_enclosures_with_the_default_html_type() -> None:
+    content = _feed_with_enclosures(
+        'atom', [('https://example.com/episode.mp3', None)]
+    )
+    assert parse_feed_bytes(content, 'https://example.com/feed').episodes == []
+
+
+@pytest.mark.parametrize(
+    ('feed_format', 'fallback_type'),
+    [
+        ('rss', None),
+        ('rss', 'application/octet-stream'),
+        ('atom', 'application/octet-stream'),
+    ],
+)
+def test_parse_feed_prefers_explicit_audio_over_generic_enclosures(
+    feed_format: str, fallback_type: str | None
+) -> None:
+    content = _feed_with_enclosures(
+        feed_format,
+        [
+            ('https://example.com/unknown', fallback_type),
+            ('https://example.com/episode.mp3', 'audio/mpeg'),
+        ],
+    )
+    episode = parse_feed_bytes(content, 'https://example.com/feed').episodes[0]
+    assert episode.enclosure_url == 'https://example.com/episode.mp3'
+
+
+@pytest.mark.parametrize(
+    ('feed_format', 'fallback_type'),
+    [
+        ('rss', None),
+        ('rss', 'application/octet-stream'),
+        ('atom', 'application/octet-stream'),
+    ],
+)
+def test_parse_feed_keeps_generic_enclosures_as_a_compatibility_fallback(
+    feed_format: str, fallback_type: str | None
+) -> None:
+    content = _feed_with_enclosures(
+        feed_format,
+        [
+            ('https://example.com/notes.pdf', 'application/pdf'),
+            ('https://example.com/episode.mp3', fallback_type),
+            ('https://example.com/other.mp3', fallback_type),
+        ],
+    )
+    feed = parse_feed_bytes(content, 'https://example.com/feed')
+    assert len(feed.episodes) == 1
+    episode = feed.episodes[0]
+    assert episode.enclosure_url == 'https://example.com/episode.mp3'
+    assert episode_filename(episode).endswith('.mp3')
+
+
+@pytest.mark.parametrize('feed_format', ['rss', 'atom'])
+def test_parse_feed_normalizes_audio_mime_parameters(
+    feed_format: str,
+) -> None:
+    content = _feed_with_enclosures(
+        feed_format,
+        [('https://example.com/download?id=1', ' Audio/MP4 ; codecs="mp4a" ')],
+    )
+    episode = parse_feed_bytes(content, 'https://example.com/feed').episodes[0]
+    assert episode.enclosure_type == 'audio/mp4'
+    assert episode_filename(episode).endswith('.m4a')
+
+
+@pytest.mark.parametrize('feed_format', ['rss', 'atom'])
+def test_parse_feed_keeps_the_first_usable_audio_enclosure(
+    feed_format: str,
+) -> None:
+    content = _feed_with_enclosures(
+        feed_format,
+        [
+            ('', 'audio/mpeg'),
+            ('https://example.com/first.mp3', 'audio/mpeg'),
+            ('https://example.com/second.m4a', 'audio/mp4'),
+        ],
+    )
+    feed = parse_feed_bytes(content, 'https://example.com/feed')
+    assert len(feed.episodes) == 1
+    assert feed.episodes[0].enclosure_url == 'https://example.com/first.mp3'
+
+
+def test_parse_feed_ignores_generic_enclosures_without_a_url() -> None:
+    content = _feed_with_enclosures('rss', [('', 'application/octet-stream')])
+    assert parse_feed_bytes(content, 'https://example.com/feed').episodes == []
+
+
+def test_sync_show_downloads_selected_audio_not_the_attachment(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    content = _feed_with_enclosures(
+        'rss',
+        [
+            ('https://example.com/notes.pdf', 'application/pdf'),
+            ('https://example.com/episode.mp3', 'audio/mpeg'),
+        ],
+    )
+    feed = parse_feed_bytes(content, 'https://example.com/feed')
+    monkeypatch.setattr(podcasts, 'fetch_feed', lambda _url: feed)
+    monkeypatch.setattr(podcasts, 'best_cover_bytes', lambda _url: None)
+    tagged_paths: list[Path] = []
+    monkeypatch.setattr(
+        podcasts,
+        'embed_podcast_tags',
+        lambda path, **_kwargs: tagged_paths.append(path),
+    )
+    audio_bytes = b'audio-' * 25000
+    requests: list[tuple[str, str]] = []
+
+    def _chunks(size: int) -> Iterator[bytes]:
+        assert size == 1 << 16
+        for offset in range(0, len(audio_bytes), size):
+            yield audio_bytes[offset : offset + size]
+
+    @contextmanager
+    def _stream(
+        method: str, url: str, **_kwargs: Any
+    ) -> Iterator[SimpleNamespace]:
+        requests.append((method, url))
+        yield SimpleNamespace(
+            headers={'content-length': str(len(audio_bytes))},
+            raise_for_status=lambda: None,
+            iter_bytes=_chunks,
+        )
+
+    monkeypatch.setattr(podcasts.httpx, 'stream', _stream)
+    store = _store(tmp_path)
+    show = store.add_show(feed.feed_url, feed.name)
+    downloads = tmp_path / 'downloads'
+    assert podcasts.sync_show(store, show, downloads) == 1
+    assert requests == [('GET', 'https://example.com/episode.mp3')]
+    episode = store.list_episodes(show['id'])[0]
+    target = downloads / episode['filename']
+    assert target.suffix == '.mp3'
+    assert target.read_bytes() == audio_bytes
+    assert tagged_paths == [target]
+    assert not list(downloads.rglob('*.part'))
+    assert podcasts.sync_show(store, show, downloads) == 0
+    assert len(requests) == 1
+
+
+# ── User-Agent on every podcast request ──────────────────────────────
+def _sent_user_agent(kwargs: dict[str, Any]) -> str:
+    return (kwargs.get('headers') or {}).get('User-Agent', '')
+
+
+def test_fetch_feed_identifies_itself_as_downtify(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[dict[str, Any]] = []
+    content = _feed_with_enclosures(
+        'rss', [('https://example.com/episode.mp3', 'audio/mpeg')]
+    )
+
+    def _get(_url: str, **kwargs: Any) -> SimpleNamespace:
+        seen.append(kwargs)
+        return SimpleNamespace(content=content, raise_for_status=lambda: None)
+
+    monkeypatch.setattr(podcasts.httpx, 'get', _get)
+    podcasts.fetch_feed('https://example.com/feed')
+    assert _sent_user_agent(seen[0]).startswith('Downtify/')
+
+
+def test_artwork_fetch_identifies_itself_as_downtify(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[dict[str, Any]] = []
+
+    def _get(_url: str, **kwargs: Any) -> SimpleNamespace:
+        seen.append(kwargs)
+        return SimpleNamespace(content=b'img', raise_for_status=lambda: None)
+
+    monkeypatch.setattr(podcasts.httpx, 'get', _get)
+    assert podcasts._fetch_image_bytes('https://example.com/a.jpg') == b'img'
+    assert _sent_user_agent(seen[0]).startswith('Downtify/')
+
+
+def test_episode_download_identifies_itself_as_downtify(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Hosts that answer ``python-httpx`` with 403 still serve the audio."""
+
+    content = _feed_with_enclosures(
+        'rss', [('https://example.com/episode.mp3', 'audio/mpeg')]
+    )
+    feed = parse_feed_bytes(content, 'https://example.com/feed')
+    monkeypatch.setattr(podcasts, 'fetch_feed', lambda _url: feed)
+    monkeypatch.setattr(podcasts, 'best_cover_bytes', lambda _url: None)
+    monkeypatch.setattr(
+        podcasts, 'embed_podcast_tags', lambda _path, **_kwargs: None
+    )
+    seen: list[dict[str, Any]] = []
+
+    @contextmanager
+    def _stream(
+        _method: str, _url: str, **kwargs: Any
+    ) -> Iterator[SimpleNamespace]:
+        seen.append(kwargs)
+        yield SimpleNamespace(
+            headers={'content-length': '5'},
+            raise_for_status=lambda: None,
+            iter_bytes=lambda _size: iter([b'audio']),
+        )
+
+    monkeypatch.setattr(podcasts.httpx, 'stream', _stream)
+    store = _store(tmp_path)
+    show = store.add_show(feed.feed_url, feed.name)
+    assert podcasts.sync_show(store, show, tmp_path / 'downloads') == 1
+    assert _sent_user_agent(seen[0]).startswith('Downtify/')
 
 
 # ── match_episode ────────────────────────────────────────────────────
@@ -583,18 +869,22 @@ def podcast_state(monkeypatch, tmp_path):
     downloads = tmp_path / 'downloads'
     downloads.mkdir()
     monkeypatch.setattr(
-        api.state,
+        app_state.state,
         'downloader',
         Downloader(download_dir=downloads, audio_format='mp3'),
     )
     monkeypatch.setattr(
-        api.state, 'podcasts', PodcastStore(tmp_path / 'lib.db')
+        app_state.state, 'podcasts', PodcastStore(tmp_path / 'lib.db')
     )
     monkeypatch.setattr(
-        api.state, 'monitor_db', PlaylistMonitorDB(tmp_path / 'monitor.db')
+        app_state.state,
+        'monitor_db',
+        PlaylistMonitorDB(tmp_path / 'monitor.db'),
     )
-    monkeypatch.setattr(api.state, 'loop', None)
-    monkeypatch.setattr(api.state.connections, 'broadcast', _noop_broadcast)
+    monkeypatch.setattr(app_state.state, 'loop', None)
+    monkeypatch.setattr(
+        app_state.state.connections, 'broadcast', _noop_broadcast
+    )
     return downloads
 
 
@@ -604,10 +894,12 @@ async def _noop_broadcast(_message: dict[str, Any]) -> None:
 
 def test_resolve_reads_a_direct_feed_url(monkeypatch, podcast_state):
     feed = parse_feed_bytes(SAMPLE_FEED, 'https://example.com/feed.xml')
-    monkeypatch.setattr(api, 'fetch_feed', lambda url: feed)
+    monkeypatch.setattr(podcasts_routes, 'fetch_feed', lambda url: feed)
 
     result = asyncio.run(
-        api.resolve_podcast(_request({'url': 'https://example.com/feed.xml'}))
+        podcasts_routes.resolve_podcast(
+            _request({'url': 'https://example.com/feed.xml'})
+        )
     )
     assert result['show']['name'] == 'The Sample Hour'
     assert len(result['episodes']) == 4
@@ -620,14 +912,14 @@ def test_resolve_reports_a_spotify_exclusive_show_plainly(
     def _raise(_url):
         raise PodcastFeedNotFoundError('Some Exclusive Show')
 
-    monkeypatch.setattr(api, 'resolve_spotify_podcast', _raise)
+    monkeypatch.setattr(podcasts_routes, 'resolve_spotify_podcast', _raise)
     monkeypatch.setattr(
-        api.spotify, 'parse_spotify_url', lambda u: ('show', 'abc123')
+        spotify, 'parse_spotify_url', lambda u: ('show', 'abc123')
     )
 
     with pytest.raises(HTTPException) as exc:
         asyncio.run(
-            api.resolve_podcast(
+            podcasts_routes.resolve_podcast(
                 _request({'url': 'https://open.spotify.com/show/abc123'})
             )
         )
@@ -639,17 +931,19 @@ def test_resolve_rejects_a_link_that_is_not_a_feed(monkeypatch, podcast_state):
     def _raise(_url):
         raise ValueError('boom')
 
-    monkeypatch.setattr(api, 'fetch_feed', _raise)
+    monkeypatch.setattr(podcasts_routes, 'fetch_feed', _raise)
     with pytest.raises(HTTPException) as exc:
         asyncio.run(
-            api.resolve_podcast(_request({'url': 'https://example.com/nope'}))
+            podcasts_routes.resolve_podcast(
+                _request({'url': 'https://example.com/nope'})
+            )
         )
     assert exc.value.status_code == 400
 
 
 def test_subscribe_then_list_then_get_episodes(monkeypatch, podcast_state):
     result = asyncio.run(
-        api.subscribe_podcast(
+        podcasts_routes.subscribe_podcast(
             _request({
                 'feed_url': 'https://example.com/feed.xml',
                 'name': 'The Sample Hour',
@@ -662,12 +956,12 @@ def test_subscribe_then_list_then_get_episodes(monkeypatch, podcast_state):
     assert result['name'] == 'The Sample Hour'
     assert result['interval_minutes'] == 60
 
-    shows = asyncio.run(api.list_podcast_shows(_request()))
+    shows = asyncio.run(podcasts_routes.list_podcast_shows(_request()))
     assert len(shows) == 1
     assert shows[0]['feed_url'] == 'https://example.com/feed.xml'
 
     payload = asyncio.run(
-        api.list_podcast_episodes(_request(), shows[0]['id'])
+        podcasts_routes.list_podcast_episodes(_request(), shows[0]['id'])
     )
     assert payload['show']['id'] == shows[0]['id']
     assert payload['episodes'] == []  # nothing downloaded yet in this test
@@ -680,15 +974,15 @@ def test_subscribing_twice_to_the_same_feed_is_rejected(
         'feed_url': 'https://example.com/feed.xml',
         'name': 'The Sample Hour',
     }
-    asyncio.run(api.subscribe_podcast(_request(dict(body))))
+    asyncio.run(podcasts_routes.subscribe_podcast(_request(dict(body))))
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(api.subscribe_podcast(_request(dict(body))))
+        asyncio.run(podcasts_routes.subscribe_podcast(_request(dict(body))))
     assert exc.value.status_code == 409
 
 
 def test_update_show_retention_and_watch_interval(monkeypatch, podcast_state):
     show = asyncio.run(
-        api.subscribe_podcast(
+        podcasts_routes.subscribe_podcast(
             _request({
                 'feed_url': 'https://example.com/feed.xml',
                 'name': 'The Sample Hour',
@@ -696,7 +990,7 @@ def test_update_show_retention_and_watch_interval(monkeypatch, podcast_state):
         )
     )
     updated = asyncio.run(
-        api.update_podcast_show(
+        podcasts_routes.update_podcast_show(
             show['id'], _request({'retention': 5, 'interval_minutes': 120})
         )
     )
@@ -708,30 +1002,7 @@ def test_delete_show_removes_downloaded_files_by_default(
     monkeypatch, podcast_state
 ):
     show = asyncio.run(
-        api.subscribe_podcast(
-            _request({
-                'feed_url': 'https://example.com/feed.xml',
-                'name': 'The Sample Hour',
-            })
-        )
-    )
-    show_dir = podcast_state / PODCASTS_DIRNAME / show['folder_name']
-    show_dir.mkdir(parents=True)
-    (show_dir / 'ep.mp3').write_bytes(b'audio')
-
-    result = asyncio.run(api.delete_podcast_show(_request(), show['id']))
-    assert result['files_deleted'] is True
-    assert not show_dir.exists()
-    assert api.state.podcasts.get_show(show['id']) is None
-    assert (
-        api.state.monitor_db.get_by_spotify_id('https://example.com/feed.xml')
-        is None
-    )
-
-
-def test_delete_show_keeps_files_when_asked(monkeypatch, podcast_state):
-    show = asyncio.run(
-        api.subscribe_podcast(
+        podcasts_routes.subscribe_podcast(
             _request({
                 'feed_url': 'https://example.com/feed.xml',
                 'name': 'The Sample Hour',
@@ -743,7 +1014,36 @@ def test_delete_show_keeps_files_when_asked(monkeypatch, podcast_state):
     (show_dir / 'ep.mp3').write_bytes(b'audio')
 
     result = asyncio.run(
-        api.delete_podcast_show(_request(), show['id'], keep_files=True)
+        podcasts_routes.delete_podcast_show(_request(), show['id'])
+    )
+    assert result['files_deleted'] is True
+    assert not show_dir.exists()
+    assert app_state.state.podcasts.get_show(show['id']) is None
+    assert (
+        app_state.state.monitor_db.get_by_spotify_id(
+            'https://example.com/feed.xml'
+        )
+        is None
+    )
+
+
+def test_delete_show_keeps_files_when_asked(monkeypatch, podcast_state):
+    show = asyncio.run(
+        podcasts_routes.subscribe_podcast(
+            _request({
+                'feed_url': 'https://example.com/feed.xml',
+                'name': 'The Sample Hour',
+            })
+        )
+    )
+    show_dir = podcast_state / PODCASTS_DIRNAME / show['folder_name']
+    show_dir.mkdir(parents=True)
+    (show_dir / 'ep.mp3').write_bytes(b'audio')
+
+    result = asyncio.run(
+        podcasts_routes.delete_podcast_show(
+            _request(), show['id'], keep_files=True
+        )
     )
     assert result['files_deleted'] is False
     assert (show_dir / 'ep.mp3').exists()
@@ -753,14 +1053,14 @@ def test_delete_episode_dismisses_it_so_it_never_comes_back(
     monkeypatch, podcast_state
 ):
     show = asyncio.run(
-        api.subscribe_podcast(
+        podcasts_routes.subscribe_podcast(
             _request({
                 'feed_url': 'https://example.com/feed.xml',
                 'name': 'The Sample Hour',
             })
         )
     )
-    store = api.state.podcasts
+    store = app_state.state.podcasts
     feed = parse_feed_bytes(SAMPLE_FEED, 'https://example.com/feed.xml')
     inserted = store.upsert_episodes(show['id'], feed.episodes)
     ep = inserted[0]
@@ -772,7 +1072,9 @@ def test_delete_episode_dismisses_it_so_it_never_comes_back(
         ep['id'], f'{PODCASTS_DIRNAME}/{show["folder_name"]}/ep.mp3'
     )
 
-    result = asyncio.run(api.delete_podcast_episode(_request(), ep['id']))
+    result = asyncio.run(
+        podcasts_routes.delete_podcast_episode(_request(), ep['id'])
+    )
     assert result == {'ok': True}
     assert not file_path.exists()
     row = store.get_episode(ep['id'])
@@ -782,26 +1084,28 @@ def test_delete_episode_dismisses_it_so_it_never_comes_back(
 
 def test_set_playback_endpoint_saves_position(monkeypatch, podcast_state):
     show = asyncio.run(
-        api.subscribe_podcast(
+        podcasts_routes.subscribe_podcast(
             _request({
                 'feed_url': 'https://example.com/feed.xml',
                 'name': 'The Sample Hour',
             })
         )
     )
-    store = api.state.podcasts
+    store = app_state.state.podcasts
     feed = parse_feed_bytes(SAMPLE_FEED, 'https://example.com/feed.xml')
     ep = store.upsert_episodes(show['id'], feed.episodes)[0]
 
     result = asyncio.run(
-        api.set_podcast_playback(
+        podcasts_routes.set_podcast_playback(
             ep['id'], _request({'position_seconds': 12.5})
         )
     )
     assert result['position_seconds'] == 12.5
 
     result2 = asyncio.run(
-        api.set_podcast_playback(ep['id'], _request({'played': True}))
+        podcasts_routes.set_podcast_playback(
+            ep['id'], _request({'played': True})
+        )
     )
     assert result2['played'] is True
     assert result2['position_seconds'] == 12.5
@@ -809,13 +1113,15 @@ def test_set_playback_endpoint_saves_position(monkeypatch, podcast_state):
 
 def test_search_endpoint_returns_itunes_results(monkeypatch, podcast_state):
     monkeypatch.setattr(
-        api,
+        podcasts_routes,
         'search_shows',
         lambda q, limit=10: [
             {'name': 'Found Show', 'feed_url': 'https://x/feed'}
         ],
     )
-    result = asyncio.run(api.search_podcasts_endpoint(q='anything'))
+    result = asyncio.run(
+        podcasts_routes.search_podcasts_endpoint(q='anything')
+    )
     assert result['results'][0]['name'] == 'Found Show'
 
 
@@ -825,7 +1131,11 @@ def test_monitor_dispatches_a_podcast_watch_to_sync_show(
 ):
     calls = []
 
-    def _fake_sync_show(store, show, download_dir, progress=None):
+    def _fake_sync_show(
+        store, show, download_dir, progress=None, should_continue=None
+    ):
+        assert should_continue is not None
+        assert should_continue()
         calls.append((show['feed_url'], download_dir))
         return 2
 

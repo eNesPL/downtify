@@ -5,14 +5,15 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from mutagen.id3 import ID3, TALB, TIT2, TPE1, TPE2
 
-from downtify import api, m3u
-from downtify import library_paths_cache as paths_cache
-from downtify.downloader import Downloader
-from downtify.library_catalog import (
+from downtify.downloads.downloader import Downloader
+from downtify.library import paths_cache
+from downtify.library.catalog import (
     LibraryContext,
     drop_library_listing_files,
     library_album_index,
@@ -22,18 +23,22 @@ from downtify.library_catalog import (
     listing_for_request,
     lookup_library_songs,
     merge_library_listing_file,
+    refresh_library_listing_files,
 )
-from downtify.library_paths_cache import (
+from downtify.library.paths_cache import (
     invalidate_library_paths_cache,
     listing_lock,
     peek_cached_track_entries,
     set_listing_refresh_fn,
 )
-from downtify.manual_playlists import (
+from downtify.playlists import m3u
+from downtify.playlists.listing import list_library_playlists
+from downtify.playlists.manual import (
     create_manual_playlist,
     edit_manual_playlist,
 )
-from downtify.playlist_listing import list_library_playlists
+from downtify.services import ownership
+from downtify.services import state as app_state
 
 
 def test_invalidate_keeps_track_snapshot_for_ui(tmp_path):
@@ -92,7 +97,7 @@ def test_playlists_do_not_walk_audio_files(tmp_path, monkeypatch):
         raise AssertionError('playlist listing must not scan audio files')
 
     monkeypatch.setattr(
-        'downtify.library_catalog._scan_library_path_pairs', boom
+        'downtify.library.catalog._scan_library_path_pairs', boom
     )
     listed = list_library_playlists(download_dir)
     mix = next(item for item in listed if item['name'] == 'Mix')
@@ -153,6 +158,42 @@ def test_drop_listing_files_hides_deleted_album_without_rescan(tmp_path):
     assert 'Keep.mp3' in files
 
 
+def _tag(path, title, album_artist):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b'x')
+    tags = ID3()
+    tags.add(TIT2(encoding=3, text=title))
+    tags.add(TPE1(encoding=3, text='AliasNorth'))
+    tags.add(TPE2(encoding=3, text=album_artist))
+    tags.add(TALB(encoding=3, text='Glass Harbor'))
+    tags.save(str(path), v2_version=3)
+
+
+def test_refresh_listing_files_reads_a_retag_in_place(tmp_path):
+    download_dir = tmp_path / 'downloads'
+    first = download_dir / 'AliasNorth' / 'a.mp3'
+    _tag(first, 'Harbor Lights', 'AliasNorth')
+    invalidate_library_paths_cache()
+    ctx = LibraryContext(download_dir=download_dir)
+    list_library_entries(ctx)
+    # Marked as a compilation: same path, new album artist.
+    _tag(first, 'Harbor Lights', 'Various Artists')
+    refresh_library_listing_files(ctx, ['AliasNorth/a.mp3'])
+    # A download finishing before the rescan stores the snapshot again
+    # under the tree's new fingerprint; the retag must survive it.
+    _tag(download_dir / 'AliasWest' / 'b.mp3', 'Tide Line', 'Various Artists')
+    merge_library_listing_file(ctx, 'AliasWest/b.mp3')
+    rows = {row['file']: row for row in listing_for_request(ctx)}
+    assert rows['AliasNorth/a.mp3']['album_artist'] == 'Various Artists'
+    albums = [
+        row
+        for row in library_album_index(ctx)
+        if row['title'] == 'Glass Harbor'
+    ]
+    assert len(albums) == 1
+    assert albums[0]['track_count'] == 2
+
+
 def test_a_delete_removes_the_search_downloaded_badge(tmp_path, monkeypatch):
     download_dir = tmp_path / 'downloads'
     download_dir.mkdir()
@@ -160,11 +201,11 @@ def test_a_delete_removes_the_search_downloaded_badge(tmp_path, monkeypatch):
     set_listing_refresh_fn(lambda: None)
     invalidate_library_paths_cache(drop_entries=True)
     monkeypatch.setattr(
-        api.state,
+        app_state.state,
         'downloader',
         Downloader(download_dir=download_dir, audio_format='mp3'),
     )
-    ctx = api.library_context()
+    ctx = app_state.library_context()
     list_library_entries(ctx)
     wanted = [{'artist': 'Ryder Spot', 'title': 'Pursuit'}]
     assert [row['file'] for row in lookup_library_songs(ctx, wanted)] == [
@@ -173,7 +214,7 @@ def test_a_delete_removes_the_search_downloaded_badge(tmp_path, monkeypatch):
 
     (download_dir / 'Ryder Spot - Pursuit.mp3').unlink()
     asyncio.run(
-        api.after_library_delete(
+        ownership.after_library_delete(
             {'Ryder Spot - Pursuit.mp3': {'deleted': True}}, {}
         )
     )
@@ -230,9 +271,10 @@ def test_writing_an_m3u_shows_up_on_the_next_ui_read(tmp_path):
     assert names == ['Road Trip']
 
 
+@pytest.mark.parametrize('suffix', ['.m3u', '.m3u8'])
 def test_a_hand_edited_m3u_shows_up_after_the_recheck_window(
-    tmp_path, monkeypatch
-):
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suffix: str
+) -> None:
     download_dir = tmp_path / 'downloads'
     (download_dir / 'Playlists').mkdir(parents=True)
     (download_dir / 'Song.mp3').write_bytes(b'x')
@@ -240,17 +282,100 @@ def test_a_hand_edited_m3u_shows_up_after_the_recheck_window(
     set_listing_refresh_fn(lambda: None)
     assert list_library_playlists(download_dir, stale_ok=True) == []
 
-    (download_dir / 'Playlists' / 'Manual.m3u').write_text(
+    (download_dir / 'Playlists' / f'Manual{suffix}').write_text(
         '#EXTM3U\n../Song.mp3\n', encoding='utf-8'
     )
     assert list_library_playlists(download_dir, stale_ok=True) == []
 
     clock = time.monotonic() + paths_cache.PLAYLIST_RECHECK_SECONDS + 1
     monkeypatch.setattr(paths_cache.time, 'monotonic', lambda: clock)
+    # That read doesn't wait for the check it starts; the next one has it.
+    assert list_library_playlists(download_dir, stale_ok=True) == []
+    _finish_background_recheck()
     names = [
         p['name'] for p in list_library_playlists(download_dir, stale_ok=True)
     ]
     assert names == ['Manual']
+
+
+def _finish_background_recheck() -> None:
+    for thread in threading.enumerate():
+        if thread.name == 'downtify-playlist-recheck':
+            thread.join(timeout=5)
+
+
+def test_a_stale_playlist_listing_never_makes_a_page_wait(
+    tmp_path, monkeypatch
+):
+    """Each read past the recheck window walked the downloads folder, one
+    after another behind a lock: a page load after a minute of quiet took
+    seconds on a large library."""
+
+    download_dir = tmp_path / 'downloads'
+    download_dir.mkdir()
+    invalidate_library_paths_cache()
+    set_listing_refresh_fn(lambda: None)
+    assert list_library_playlists(download_dir, stale_ok=True) == []
+
+    clock = time.monotonic() + paths_cache.PLAYLIST_RECHECK_SECONDS + 1
+    monkeypatch.setattr(paths_cache.time, 'monotonic', lambda: clock)
+    real_walk = paths_cache.playlist_listing_fingerprint
+    release = threading.Event()
+    walks = []
+
+    def slow_walk(folder):
+        walks.append(folder)
+        release.wait(5)
+        return real_walk(folder)
+
+    monkeypatch.setattr(paths_cache, 'playlist_listing_fingerprint', slow_walk)
+
+    # All three answer while the only walk is still stuck on the disk.
+    for _ in range(3):
+        assert list_library_playlists(download_dir, stale_ok=True) == []
+    release.set()
+    _finish_background_recheck()
+
+    assert len(walks) == 1
+
+
+def test_a_walk_cannot_overwrite_a_listing_dropped_meanwhile(
+    tmp_path, monkeypatch
+):
+    """An M3U written during a background check must not be hidden by what
+    the check read before it."""
+
+    download_dir = tmp_path / 'downloads'
+    (download_dir / 'Playlists').mkdir(parents=True)
+    invalidate_library_paths_cache()
+    built = threading.Event()
+    release = threading.Event()
+    answers = [['before'], ['read too early'], ['after']]
+
+    def build():
+        answer = answers.pop(0)
+        if answer == ['read too early']:
+            built.set()
+            release.wait(5)
+        return answer
+
+    def read():
+        return paths_cache.get_cached_playlists(
+            download_dir, None, (), build, stale_ok=True
+        )
+
+    assert read() == ['before']
+    (download_dir / 'Playlists' / 'New.m3u').write_text('#EXTM3U\n')
+    clock = time.monotonic() + paths_cache.PLAYLIST_RECHECK_SECONDS + 1
+    monkeypatch.setattr(paths_cache.time, 'monotonic', lambda: clock)
+    assert read() == ['before']
+    assert built.wait(5)
+
+    paths_cache.forget_cached_playlists()
+    release.set()
+    _finish_background_recheck()
+
+    assert read() == ['after']
 
 
 def test_merging_a_download_neither_walks_nor_rewrites_the_snapshot(

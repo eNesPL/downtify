@@ -1,10 +1,12 @@
-"""Tests for ``downtify.m3u``."""
+"""Tests for ``downtify.playlists.m3u``."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from downtify import m3u
+import pytest
+
+from downtify.playlists import m3u
 
 # --- sanitize_playlist_name ------------------------------------------------
 
@@ -390,3 +392,154 @@ def test_read_empty_playlist_returns_empty_list(tmp_path):
     m3u_path = tmp_path / 'Empty.m3u'
     m3u_path.write_text('#EXTM3U\n', encoding='utf-8')
     assert m3u.read_m3u_tracks(m3u_path, tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ('encoding', 'suffix', 'label'),
+    [
+        ('utf-8', '.m3u', 'Beyoncé - 東京 🎵'),
+        ('utf-8-sig', '.m3u', 'Beyoncé - 東京 🎵'),
+        ('utf-8-sig', '.m3u8', 'Beyoncé - 東京 🎵'),
+        ('cp1252', '.M3U', 'Beyoncé – “Déjà Vu”'),
+        ('latin-1', '.m3u', 'Beyoncé - Déjà Vu'),
+    ],
+)
+def test_read_preserves_encoded_paths_and_metadata(
+    tmp_path: Path, encoding: str, suffix: str, label: str
+) -> None:
+    filename = f'{label}.mp3'
+    audio = tmp_path / filename
+    audio.write_bytes(b'audio')
+    path = tmp_path / f'Mix{suffix}'
+    extinf = f'#EXTINF:196,{label}'
+    original = (
+        f'#EXTM3U\r\n{m3u.MANUAL_M3U_MARKER}\r\n{extinf}\r\n{filename}\r\n'
+    ).encode(encoding)
+    path.write_bytes(original)
+
+    assert m3u.is_manual_m3u(path)
+    assert m3u.read_m3u_tracks(path, tmp_path) == [filename]
+    assert m3u.read_m3u_entries(path, tmp_path) == [(filename, extinf)]
+    assert path.read_bytes() == original
+    assert audio.read_bytes() == b'audio'
+
+
+def test_read_legacy_playlist_from_report(tmp_path: Path) -> None:
+    path = tmp_path / 'Legacy.m3u'
+    original = (
+        b'#EXTM3U\r\n#EXTINF:196,Beyonc\xe9 - Pray You Catch Me\r\n'
+        b'01-track.mp3\r\n'
+    )
+    path.write_bytes(original)
+    (tmp_path / '01-track.mp3').write_bytes(b'audio')
+
+    assert not m3u.is_manual_m3u(path)
+    assert m3u.read_m3u_tracks(path, tmp_path) == ['01-track.mp3']
+    assert m3u.read_m3u_entries(path, tmp_path) == [
+        ('01-track.mp3', '#EXTINF:196,Beyoncé - Pray You Catch Me')
+    ]
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    ('suffix', 'body'),
+    [
+        ('.m3u', b'#EXTM3U\n#EXTDOWNTIFY:manual\n#bad\x81\nsong.mp3\n'),
+        ('.m3u8', b'#EXTM3U\n#EXTINF:196,Beyonc\xe9\nsong.mp3\n'),
+        ('.m3u', '#EXTM3U\nsong.mp3\n'.encode('utf-16-le')),
+    ],
+)
+def test_unreadable_playlists_are_not_partially_read_or_edited(
+    tmp_path: Path, suffix: str, body: bytes
+) -> None:
+    path = tmp_path / f'Bad{suffix}'
+    path.write_bytes(body)
+    (tmp_path / 'song.mp3').write_bytes(b'audio')
+
+    assert not m3u.is_manual_m3u(path)
+    assert m3u.read_m3u_tracks(path, tmp_path) == []
+    assert m3u.read_m3u_entries(path, tmp_path) == []
+    assert m3u.remove_m3u_tracks(path, ['song.mp3'], tmp_path) == 0
+    assert not m3u.insert_m3u_track(path, 'song.mp3', 0, '', tmp_path)
+    assert path.read_bytes() == body
+
+
+# --- atomic writes ---------------------------------------------------------
+
+
+def test_a_rewrite_never_shows_an_empty_or_partial_playlist(
+    tmp_path, monkeypatch
+):
+    """The new content lands with a rename: until then the old file is
+    whole. (A plain write truncates it first, and a reader polling the
+    folder - a batch's test, a media server's scan - saw it empty.)"""
+
+    _touch(tmp_path, 'a.mp3')
+    _touch(tmp_path, 'b.mp3')
+    target, _ = m3u.write_m3u(tmp_path, 'Mix', [{'filename': 'a.mp3'}])
+    assert target is not None
+    before = target.read_text(encoding='utf-8')
+    seen = {}
+    real_replace = m3u.os.replace
+
+    def replace(src, dst):
+        seen['target'] = Path(dst).read_text(encoding='utf-8')
+        seen['staged'] = Path(src).read_text(encoding='utf-8')
+        real_replace(src, dst)
+
+    monkeypatch.setattr(m3u.os, 'replace', replace)
+    m3u.write_m3u(
+        tmp_path, 'Mix', [{'filename': 'a.mp3'}, {'filename': 'b.mp3'}]
+    )
+
+    assert seen['target'] == before
+    assert seen['staged'] == target.read_text(encoding='utf-8')
+    assert 'b.mp3' in seen['staged']
+    assert [p.name for p in target.parent.iterdir()] == ['Mix.m3u']
+
+
+def test_a_rewrite_keeps_the_files_permissions(tmp_path):
+    _touch(tmp_path, 'a.mp3')
+    target, _ = m3u.write_m3u(tmp_path, 'Mix', [{'filename': 'a.mp3'}])
+    assert target is not None
+    target.chmod(0o640)
+    m3u.write_m3u(tmp_path, 'Mix', [{'filename': 'a.mp3'}])
+    assert target.stat().st_mode & 0o777 == 0o640
+
+
+def test_a_failed_write_leaves_the_old_file_and_no_leftover(
+    tmp_path, monkeypatch
+):
+    _touch(tmp_path, 'a.mp3')
+    target, _ = m3u.write_m3u(tmp_path, 'Mix', [{'filename': 'a.mp3'}])
+    assert target is not None
+    before = target.read_text(encoding='utf-8')
+
+    def replace(_src, _dst):
+        raise OSError('disk full')
+
+    monkeypatch.setattr(m3u.os, 'replace', replace)
+    with pytest.raises(OSError, match='disk full'):
+        m3u.write_playlist_text(target, '#EXTM3U\nother.mp3\n')
+    assert target.read_text(encoding='utf-8') == before
+    assert [p.name for p in target.parent.iterdir()] == ['Mix.m3u']
+
+
+def test_build_strips_newlines_from_extinf_metadata(tmp_path):
+    _touch(tmp_path, 'track.mp3')
+    content, kept = m3u.build_m3u_content(
+        [
+            {
+                'filename': 'track.mp3',
+                'artist': 'Artist\n#EXTINF:0,Injected',
+                'title': 'Song\r\n/etc/passwd',
+            }
+        ],
+        download_dir=tmp_path,
+    )
+    assert kept == 1
+    lines = content.splitlines()
+    assert lines[0] == '#EXTM3U'
+    assert '#EXTINF:0,Injected' not in lines
+    assert '/etc/passwd' not in lines
+    assert len(lines) == 3

@@ -10,6 +10,7 @@ const fixture = vi.hoisted(() => ({
     onMessage: vi.fn(),
     download: vi.fn(),
     downloadBatch: vi.fn(),
+    open: vi.fn(),
     removeQueueItem: vi.fn(),
     clearQueue: vi.fn(),
     clearCompletedQueue: vi.fn(),
@@ -170,6 +171,42 @@ describe('queue reconciliation', () => {
     expect(tracker.queueVersion.value).toBe(before)
   })
 
+  it('drops a downloading row the server no longer lists, as a reload does', async () => {
+    const url = 'https://music.youtube.com/watch?v=generated'
+    send({ song: { url }, progress: 0, status: 'downloading' })
+    send({
+      song: { url },
+      progress: 100,
+      message: 'Done',
+      status: 'downloading',
+    })
+    // The finished job now carries an id, so it no longer matches the row.
+    fixture.jobs = [
+      {
+        ...job('generated'),
+        song: { url, song_id: 'generated' },
+        status: 'done',
+      },
+    ]
+    vi.advanceTimersByTime(1)
+    await model.syncQueueFromServer()
+    const states = tracker.downloadQueue.value.map((item) => item.state)
+    expect(states).toEqual(['done'])
+  })
+
+  it('keeps a row that started while the poll was in flight', async () => {
+    let answer
+    fixture.api.getQueue.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve))
+    )
+    const poll = model.syncQueueFromServer()
+    vi.advanceTimersByTime(1)
+    send({ song: { song_id: 'late' }, progress: 0, status: 'downloading' })
+    answer({ data: [] })
+    await poll
+    expect(tracker.getBySong({ song_id: 'late' }).state).toBe('active')
+  })
+
   it('ignores rows without songs and preserves unindexable public rows', async () => {
     fixture.jobs = [{ status: 'done' }]
     await model.syncQueueFromServer()
@@ -324,7 +361,8 @@ describe('queue index lifecycle', () => {
   })
 
   it('retries the same reactive item with an explicitly selected source', async () => {
-    const item = tracker.appendSong({ song_id: 'a' })
+    const url = 'https://open.spotify.com/track/a'
+    const item = tracker.appendSong({ song_id: 'a', url })
     item.setError()
     const result = await manager.retryWithAudio(item.song, 'generated-video')
     expect(tracker.downloadQueue.value).toHaveLength(1)
@@ -332,9 +370,177 @@ describe('queue index lifecycle', () => {
     expect(item.song.youtube_id).toBe('generated-video')
     expect(fixture.api.download).toHaveBeenCalledWith({
       song_id: 'a',
+      url,
       youtube_id: 'generated-video',
     })
     expect(result.filename).toBe('generated.mp3')
+  })
+
+  it('requeues a URL-less failed import for provider search using the same job ID', async () => {
+    const failed = job('csv:import:0', {
+      status: 'error',
+      message: [{ type: 'missing', loc: ['query', 'url'] }],
+    })
+    send(failed)
+    const item = tracker.getBySong(failed.song)
+    await manager.retry(item.song)
+
+    expect(fixture.api.download).not.toHaveBeenCalled()
+    expect(fixture.api.downloadBatch).toHaveBeenCalledWith({
+      songs: [
+        expect.objectContaining({ ...failed.song, _match_by_metadata: true }),
+      ],
+      generate_m3u: false,
+    })
+    expect(tracker.downloadQueue.value).toHaveLength(1)
+    expect(tracker.getBySong(failed.song)).toBe(item)
+    expect(item.state).toBe('queued')
+  })
+
+  it('asks for a playlist saved as one album only when wanted', async () => {
+    const songs = [job('a').song, job('b').song]
+    await manager.fromSongs(songs, {
+      playlistUrl: 'https://open.spotify.com/playlist/x',
+      coverUrl: 'https://img/playlist.jpg',
+      asAlbum: true,
+    })
+    expect(fixture.api.downloadBatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        as_album: true,
+        cover_url: 'https://img/playlist.jpg',
+      })
+    )
+    await manager.fromSongs(songs, {
+      playlistUrl: 'https://open.spotify.com/playlist/x',
+    })
+    expect(fixture.api.downloadBatch.mock.lastCall[0]).not.toHaveProperty(
+      'as_album'
+    )
+  })
+
+  it('queues a Deezer playlist link as a playlist (folder and M3U)', async () => {
+    // A Charts tile hands fromURL the playlist's own deezer.com link (#775).
+    fixture.api.open.mockResolvedValue({
+      data: [job('deezer-1').song, job('deezer-2').song],
+    })
+    for (const url of [
+      'https://www.deezer.com/playlist/1728093421',
+      'https://www.deezer.com/fr/playlist/1728093421',
+    ]) {
+      await manager.fromURL(url)
+      expect(fixture.api.downloadBatch).toHaveBeenLastCalledWith(
+        expect.objectContaining({ playlist_url: url })
+      )
+    }
+  })
+
+  it('keeps a Deezer album link a loose batch', async () => {
+    fixture.api.open.mockResolvedValue({ data: [job('deezer-1').song] })
+    await manager.fromURL('https://www.deezer.com/album/302127')
+    expect(fixture.api.downloadBatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ playlist_url: '' })
+    )
+  })
+
+  it('keeps a failed retry visible when the search queue rejects it', async () => {
+    const item = tracker.appendSong(job('csv:import:0').song)
+    item.setError()
+    fixture.api.downloadBatch.mockRejectedValueOnce({
+      response: { data: { detail: 'Downloader not ready' } },
+    })
+    await manager.retry(item.song)
+    expect(item).toMatchObject({
+      state: 'failed',
+      message: 'Downloader not ready',
+    })
+  })
+
+  it('continues to retry a failed track with a URL through the URL endpoint', async () => {
+    const song = { song_id: 'video', url: 'https://youtu.be/generated' }
+    const item = tracker.appendSong(song)
+    item.setError()
+    await manager.retry(song)
+    expect(fixture.api.download).toHaveBeenCalledWith(song)
+    expect(fixture.api.downloadBatch).not.toHaveBeenCalled()
+    expect(item.state).toBe('done')
+  })
+
+  it('waits a retried failed track in the queue until the server starts it', async () => {
+    let finish
+    fixture.api.download.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve
+      })
+    )
+    const song = { song_id: 'waiting', url: 'https://youtu.be/waiting' }
+    const item = tracker.appendSong(song)
+    item.setError()
+    const retrying = manager.retry(song)
+    expect(item.state).toBe('queued')
+    send({ song, status: 'downloading', progress: 5, message: '' })
+    expect(item.state).toBe('active')
+    finish({ data: 'waiting.mp3' })
+    await retrying
+    expect(item.state).toBe('done')
+  })
+
+  it('retries with a SoundCloud track instead of an earlier video', async () => {
+    const item = tracker.appendSong({
+      song_id: 'a',
+      url: 'https://open.spotify.com/track/a',
+      youtube_id: 'old-video',
+    })
+    item.setError()
+    const url = 'https://soundcloud.com/artist/track'
+    await manager.retryWithAudio(item.song, url, 'soundcloud')
+    expect(item.song.soundcloud_url).toBe(url)
+    expect(item.song.youtube_id).toBeUndefined()
+    const sent = fixture.api.download.mock.calls.at(-1)[0]
+    expect(sent.soundcloud_url).toBe(url)
+    expect(sent.youtube_id).toBeUndefined()
+  })
+
+  it.each([
+    ['a row queued to match by metadata', { _match_by_metadata: true }],
+    ['a search result', { download_by_metadata: true }],
+  ])('downloads the pasted video for %s', async (_row, mark) => {
+    const item = tracker.appendSong({
+      song_id: 'deezer-1',
+      url: 'https://www.deezer.com/track/1',
+      source: 'deezer',
+      ...mark,
+    })
+    item.setError()
+    await manager.retryWithAudio(item.song, 'pasted-video')
+    // Either mark has the server search again and drop the video it is given.
+    const sent = fixture.api.download.mock.calls.at(-1)[0]
+    expect(sent.youtube_id).toBe('pasted-video')
+    expect(sent._match_by_metadata).toBeUndefined()
+    expect(sent.download_by_metadata).toBeUndefined()
+    expect(item.song._match_by_metadata).toBeUndefined()
+    expect(item.song.download_by_metadata).toBeUndefined()
+  })
+
+  it('sends the pasted link of a URL-less import to the search queue', async () => {
+    // What an import's song looks like once "Retry" has marked it.
+    const failed = job('csv:import:0', { status: 'error' })
+    failed.song._match_by_metadata = true
+    send(failed)
+    const item = tracker.getBySong(failed.song)
+    await manager.retryWithAudio(item.song, 'pasted-video')
+
+    // The URL endpoint has no URL to take such a song by.
+    expect(fixture.api.download).not.toHaveBeenCalled()
+    const { songs, generate_m3u } =
+      fixture.api.downloadBatch.mock.calls.at(-1)[0]
+    expect(generate_m3u).toBe(false)
+    expect(songs).toHaveLength(1)
+    expect(songs[0].song_id).toBe('csv:import:0')
+    expect(songs[0].youtube_id).toBe('pasted-video')
+    expect(songs[0]._match_by_metadata).toBeUndefined()
+    expect(tracker.downloadQueue.value).toHaveLength(1)
+    expect(tracker.getBySong(failed.song)).toBe(item)
+    expect(item.state).toBe('queued')
   })
 
   it('batches resubmitted songs without replacing their items', async () => {
@@ -346,6 +552,44 @@ describe('queue index lifecycle', () => {
     expect(tracker.downloadQueue.value).toHaveLength(2)
     expect(tracker.queueVersion.value).toBe(before + 1)
     expect(fixture.api.downloadBatch).toHaveBeenCalledTimes(1)
+  })
+
+  it('says when a retried audio replacement waits its turn', async () => {
+    const { useUi } = await import('../model/ui')
+    const ui = useUi()
+    ui.toasts.value = []
+    fixture.api.replaceAudio.mockResolvedValueOnce({
+      status: 202,
+      data: { waiting: true, position: 1, run_id: 'r1', file: 'a.mp3' },
+    })
+    const song = {
+      song_id: 'replace:a',
+      replace: { file: 'a.mp3', video_id: 'old' },
+    }
+    const item = tracker.appendSong(song)
+    item.setError()
+    await manager.retryWithAudio(song, 'new')
+    expect(item.state).not.toBe('error')
+    expect(ui.toasts.value).toHaveLength(1)
+  })
+
+  it('says when a retried low-bitrate replacement waits its turn', async () => {
+    const { useUi } = await import('../model/ui')
+    const ui = useUi()
+    ui.toasts.value = []
+    fixture.api.lowBitrateReplace = vi.fn().mockResolvedValueOnce({
+      status: 202,
+      data: { waiting: true, position: 1, queued: ['a.mp3'], refused: [] },
+    })
+    const song = {
+      song_id: 'low-bitrate:a.mp3',
+      low_bitrate: { file: 'a.mp3', candidate: 'c1' },
+    }
+    const item = tracker.appendSong(song)
+    item.setError()
+    await manager.retry(song)
+    expect(item.state).not.toBe('error')
+    expect(ui.toasts.value).toHaveLength(1)
   })
 
   it('continues retrying audio replacement through its original route', async () => {
@@ -360,4 +604,21 @@ describe('queue index lifecycle', () => {
     expect(fixture.api.replaceAudio).toHaveBeenCalledWith('a.mp3', 'new')
     expect(fixture.api.download).not.toHaveBeenCalled()
   })
+})
+
+it('shows a reused file as completed library content without a stale audio-provider badge', () => {
+  const song = { song_id: 'reuse-fixture' }
+  send({ song, progress: 15, status: 'downloading', provider: 'youtube-music' })
+  send({
+    song,
+    progress: 100,
+    status: 'done',
+    reused: true,
+    message: 'Already downloaded',
+    filename: 'existing.mp3',
+  })
+  const item = tracker.getBySong(song)
+  expect(item.state).toBe('done')
+  expect(item.provider).toBe('')
+  expect(item.message).toBe('Already downloaded')
 })

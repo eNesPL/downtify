@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from downtify import providers
-from downtify.providers import (
+from downtify.sources import providers
+from downtify.sources.providers import (
     DEFAULT_COVER_RESOLUTION,
     _albums_match,
     _artists_overlap,
@@ -52,12 +52,18 @@ def clear_ytm_album_cache():
     providers._album_browse_search_cache.clear()
     providers._album_search_artist_cache.clear()
     providers._omv_preference_cache.clear()
+    providers._shared_video_cache.clear()
+    providers._artist_channel_name_cache.clear()
+    providers._artist_channel_name_failed.clear()
     yield
     providers._album_track_cache.clear()
     providers._album_meta_cache.clear()
     providers._album_browse_search_cache.clear()
     providers._album_search_artist_cache.clear()
     providers._omv_preference_cache.clear()
+    providers._shared_video_cache.clear()
+    providers._artist_channel_name_cache.clear()
+    providers._artist_channel_name_failed.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -85,6 +91,264 @@ def test_enrich_from_match_backfills_artists_when_empty():
     out = enrich_from_match(song, match)
     assert out['artists'] == ['AliasFromYT']
     assert out['artist'] == 'AliasFromYT'
+
+
+@pytest.mark.parametrize(
+    ('url', 'canonical'),
+    [
+        (
+            'https://www.soundcloud.com/artist/track?si=abc&utm_source=x',
+            'https://soundcloud.com/artist/track',
+        ),
+        (
+            'm.soundcloud.com/artist/track',
+            'https://soundcloud.com/artist/track',
+        ),
+        (
+            'https://soundcloud.com/artist/track/s-AbC123',
+            'https://soundcloud.com/artist/track/s-AbC123',
+        ),
+    ],
+)
+def test_parse_soundcloud_url_accepts_tracks(url, canonical):
+    assert providers.parse_soundcloud_url(url) == ('track', canonical)
+
+
+@pytest.mark.parametrize(
+    'url',
+    [
+        'https://soundcloud.com/artist/sets/album',
+        'https://soundcloud.com/artist/likes',
+        'https://soundcloud.com/artist/tracks',
+        'https://soundcloud.com/discover/sets',
+        'https://soundcloud.com/artist',
+        'https://soundcloud.com/artist/track/extra',
+        'https://on.soundcloud.com/AbC123',
+        'https://soundcloud.com.evil.example/artist/track',
+        'https://user:pw@soundcloud.com/artist/track',
+        'ftp://soundcloud.com/artist/track',
+        'artist track',
+        '',
+    ],
+)
+def test_parse_soundcloud_url_rejects_everything_else(url):
+    assert providers.parse_soundcloud_url(url) is None
+
+
+def test_soundcloud_track_url_of_a_song():
+    url = 'https://soundcloud.com/artist/track'
+    assert providers.soundcloud_track_url({'soundcloud_url': url}) == url
+    assert (
+        providers.soundcloud_track_url({'source': 'soundcloud', 'url': url})
+        == url
+    )
+    # Only a SoundCloud song's own link counts.
+    assert providers.soundcloud_track_url({'url': url}) is None
+    assert providers.soundcloud_track_url({'source': 'spotify'}) is None
+
+
+def _soundcloud_ydl(result, seen: list):
+    class _YoutubeDL:
+        def __init__(self, opts):
+            seen.append(opts)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc_info):
+            return False
+
+        @staticmethod
+        def extract_info(url, download=False, process=True):
+            seen.append((url, download, process))
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+    return _YoutubeDL
+
+
+def test_soundcloud_track_metadata_uses_yt_dlp(monkeypatch):
+    seen = []
+    url = 'https://soundcloud.com/label/a-track'
+    monkeypatch.setattr(
+        providers.yt_dlp,
+        'YoutubeDL',
+        _soundcloud_ydl(
+            {
+                'id': '123',
+                'title': 'A Track',
+                'uploader': 'A Label',
+                'artists': ['An Artist'],
+                'genres': ['House'],
+                'thumbnails': [
+                    {'id': 't300x300', 'url': 'https://i1.sndcdn.com/a-t300'},
+                    {'id': 't500x500', 'url': 'https://i1.sndcdn.com/a-t500'},
+                    {'id': 'original', 'url': 'https://i1.sndcdn.com/a-orig'},
+                ],
+                'duration': 181.4,
+                'release_timestamp': 1700000000,
+                'webpage_url': url,
+            },
+            seen,
+        ),
+    )
+
+    song = providers.soundcloud_track_from_url(f'{url}?si=share')
+
+    # The metadata only: no format is picked, nothing is downloaded.
+    assert seen[1] == (url, False, False)
+    assert song == {
+        'song_id': 'soundcloud:123',
+        'name': 'A Track',
+        'artists': ['An Artist'],
+        'artist': 'An Artist',
+        'album_name': 'A Track',
+        'album_artist': 'An Artist',
+        'cover_url': 'https://i1.sndcdn.com/a-t500',
+        'duration': 181,
+        'year': '2023',
+        'release_date': '2023-11-14',
+        'genre': 'House',
+        'url': url,
+        'soundcloud_url': url,
+        'source': 'soundcloud',
+    }
+
+
+def test_soundcloud_track_metadata_falls_back_to_the_uploader(monkeypatch):
+    monkeypatch.setattr(
+        providers.yt_dlp,
+        'YoutubeDL',
+        _soundcloud_ydl(
+            {'id': '1', 'title': 'Song', 'uploader': 'Someone'}, []
+        ),
+    )
+
+    song = providers.soundcloud_track_from_url(
+        'https://soundcloud.com/someone/song'
+    )
+
+    assert song['artists'] == ['Someone']
+    assert not song['year']
+    assert not song['cover_url']
+
+
+def test_soundcloud_track_metadata_refuses_other_links():
+    with pytest.raises(ValueError, match='Not a SoundCloud track'):
+        providers.soundcloud_track_from_url(
+            'https://soundcloud.com/artist/sets/album'
+        )
+
+
+def _entry(title, uploader='Artist', duration=200, slug='track'):
+    return {
+        'title': title,
+        'uploader': uploader,
+        'duration': duration,
+        'url': f'https://soundcloud.com/{uploader.lower()}/{slug}',
+    }
+
+
+def test_find_match_soundcloud_filters_unrelated_results(monkeypatch):
+    seen = []
+    monkeypatch.setattr(
+        providers.yt_dlp,
+        'YoutubeDL',
+        _soundcloud_ydl(
+            {
+                'entries': [
+                    _entry('Track (Live)', slug='live'),
+                    _entry('Track (Someone Remix)', slug='remix'),
+                    _entry('Track', duration=30, slug='short'),
+                    _entry('Track', uploader='Other', slug='other'),
+                    _entry('Track', slug='track'),
+                    _entry('Track', slug='reupload'),
+                ]
+            },
+            seen,
+        ),
+    )
+
+    assert (
+        providers.find_match_soundcloud({
+            'name': 'Track',
+            'artists': ['Artist'],
+            'duration': 200,
+        })
+        == 'https://soundcloud.com/artist/track'
+    )
+    assert seen[1][0] == 'scsearch10:Artist Track'
+
+
+def test_find_match_soundcloud_takes_artist_dash_title_uploads(monkeypatch):
+    monkeypatch.setattr(
+        providers.yt_dlp,
+        'YoutubeDL',
+        _soundcloud_ydl(
+            {
+                'entries': [
+                    _entry('Artist - Track [Free DL]', uploader='Label')
+                ]
+            },
+            [],
+        ),
+    )
+
+    assert (
+        providers.find_match_soundcloud({
+            'name': 'Track',
+            'artists': ['Artist'],
+        })
+        == 'https://soundcloud.com/label/track'
+    )
+
+
+def test_find_match_soundcloud_keeps_a_wanted_remix(monkeypatch):
+    monkeypatch.setattr(
+        providers.yt_dlp,
+        'YoutubeDL',
+        _soundcloud_ydl(
+            {'entries': [_entry('Track (Someone Remix)', slug='remix')]}, []
+        ),
+    )
+
+    assert (
+        providers.find_match_soundcloud({
+            'name': 'Track (Someone Remix)',
+            'artists': ['Artist'],
+        })
+        == 'https://soundcloud.com/artist/remix'
+    )
+
+
+def test_find_match_soundcloud_survives_a_failed_search(monkeypatch):
+    monkeypatch.setattr(
+        providers.yt_dlp,
+        'YoutubeDL',
+        _soundcloud_ydl(RuntimeError('HTTP Error 429'), []),
+    )
+
+    assert (
+        providers.find_match_soundcloud({'name': 'Track', 'artists': ['A']})
+        is None
+    )
+
+
+def test_soundcloud_match_preserves_non_latin_text():
+    assert (
+        providers._soundcloud_candidate_score(
+            '東京',
+            'Artist',
+            0,
+            {
+                'title': '大阪',
+                'uploader': 'Artist',
+                'webpage_url': 'https://soundcloud.com/artist/osaka',
+            },
+        )
+        is None
+    )
 
 
 def test_enrich_from_match_does_not_replace_existing_artists():
@@ -445,6 +709,49 @@ def test_titles_match_title_with_dash_and_feat_suffix(
     assert _titles_match(target, candidate) is expected
 
 
+@pytest.mark.parametrize(
+    ('target', 'candidate', 'expected'),
+    [
+        # One catalog credits the guests before the version tag, the other
+        # after it, and they don't always name the same ones.
+        (
+            'Lantern Road (feat. Ines Baur, Tom Okoye & Vale) (Metal Cover)',
+            'Lantern Road (Metal Cover) (feat. Ines Baur & Tom Okoye)',
+            True,
+        ),
+        # A guest written into the title, and once more in brackets.
+        (
+            'Paper Doll (Metal Version)',
+            'Paper Doll feat. Ines Baur (feat. Ines Baur & Tom Okoye)',
+            True,
+        ),
+        ('Paper Doll [ft. Ines Baur] (Live)', 'Paper Doll (Live)', True),
+        # What is left still has to name the same recording.
+        (
+            'Paper Doll (feat. Ines Baur)',
+            'Paper Doll (Live) (feat. Ines Baur)',
+            False,
+        ),
+        (
+            'Paper Doll (feat. Ines Baur) (Live)',
+            'Paper Doll (feat. Tom Okoye)',
+            False,
+        ),
+        (
+            'Paper Doll (feat. Ines Baur)',
+            'Glass Doll (feat. Ines Baur)',
+            False,
+        ),
+        # A title that is nothing but a credit matches no other one.
+        ('(feat. Ines Baur)', '(feat. Tom Okoye)', False),
+        # Outside brackets only the dotted abbreviation is a credit.
+        ('Six Ft Under (Demo)', 'Six (Demo)', False),
+    ],
+)
+def test_titles_match_ignores_featuring_credits(target, candidate, expected):
+    assert _titles_match(target, candidate) is expected
+
+
 def test_titles_match_studio_target_rejects_live_candidate():
     # The mirror case: a plain studio target must not accept a live take.
     assert not _titles_match('Wait It Out', 'Wait It Out (Live)')
@@ -514,6 +821,28 @@ def test_pick_best_accepts_featured_artist_not_in_candidate_list():
         target_title='Fallen Wires',
         target_artists=['Solenne', 'Mica Ferreira'],
     )
+    assert best['videoId'] == 'right'
+
+
+def test_pick_best_accepts_guests_credited_after_the_version_tag():
+    # The source names the guests before "(Metal Cover)"; YouTube Music
+    # names them after it, in the title only, and lists the main act alone.
+    candidate = _song_row(
+        'Lantern Road (Metal Cover) (feat. Ines Baur & Tom Okoye)',
+        'Solenne',
+        '',
+        639,
+        'right',
+    )
+    best = _pick_best(
+        [candidate],
+        target_duration=638,
+        target_title=(
+            'Lantern Road (feat. Ines Baur, Tom Okoye & Vale) (Metal Cover)'
+        ),
+        target_artists=['Solenne', 'Ines Baur', 'Tom Okoye', 'Vale'],
+    )
+    assert best is not None
     assert best['videoId'] == 'right'
 
 
@@ -1714,6 +2043,38 @@ def test_result_to_song_adds_title_featuring_artist():
     assert song['artists'] == ['Turf Rebels', 'Grian Chatten']
 
 
+def test_result_to_song_links_album_and_artists():
+    # The search page links a row's album and artists to their YouTube
+    # Music pages; an artist without a channel id stays plain text.
+    result = {
+        'videoId': 'aaaaaaaaaaa',
+        'title': 'Innerbloom',
+        'artists': [
+            {'name': 'RÜFÜS DU SOL', 'id': 'UCabc'},
+            {'name': 'Guest', 'id': None},
+        ],
+        'album': {'name': 'Bloom', 'id': 'MPREb_xyz'},
+        'duration_seconds': 579,
+    }
+    song = providers._result_to_song(result)
+    assert song['album_url'] == 'https://music.youtube.com/browse/MPREb_xyz'
+    assert song['artist_urls'] == {
+        'RÜFÜS DU SOL': 'https://music.youtube.com/channel/UCabc'
+    }
+
+
+def test_result_to_song_without_album_id_has_no_album_url():
+    result = {
+        'videoId': 'aaaaaaaaaaa',
+        'title': 'Loose',
+        'artists': [{'name': 'Someone'}],
+        'album': {'name': 'Bloom'},
+    }
+    song = providers._result_to_song(result)
+    assert not song['album_url']
+    assert song['artist_urls'] == {}
+
+
 # ── _prefer_official_audio_track ────────────────────────────────────────────────
 
 
@@ -1811,7 +2172,9 @@ def test_prefer_official_audio_track_survives_search_exception(monkeypatch):
     assert duration == 240
 
 
-def test_prefer_official_audio_track_caches_swap_by_video_id(monkeypatch):
+def test_prefer_official_audio_track_caches_swap_per_video_and_title(
+    monkeypatch,
+):
     # Regression: album_tracks_from_browse_id gets called several times
     # over for the same album within a single download (once per caller
     # resolving the tracklist, once more server-side when the download
@@ -1857,6 +2220,44 @@ def test_prefer_official_audio_track_caches_no_match_result(monkeypatch):
         assert video_id == 'omv-id'
         assert duration == 240
     assert calls['count'] == 1
+
+
+def test_prefer_official_audio_track_answers_each_title_on_its_own(
+    monkeypatch,
+):
+    # Issue #662: an album listing gives "Divine Intervention (Choir)" and
+    # "Divine Intervention (No Choir)" the same music video. Cached by the
+    # video alone, the second title got the first one's official audio.
+    hits = {
+        'Divine Intervention (Choir)': 'choir-atv',
+        'Divine Intervention (No Choir)': 'no-choir-atv',
+    }
+
+    class _ByTitleYTM:
+        @staticmethod
+        def search(query, **_kw):
+            title = query.removeprefix('Two Steps from Hell ')
+            return [
+                _search_hit(
+                    hits[title],
+                    title,
+                    'Two Steps from Hell',
+                    'MUSIC_VIDEO_TYPE_ATV',
+                )
+            ]
+
+    monkeypatch.setattr(providers, '_ytm', _ByTitleYTM)
+    chosen = [
+        providers._prefer_official_audio_track(
+            'dx7WbhET7kk',
+            300,
+            title,
+            ['Two Steps from Hell'],
+            'MUSIC_VIDEO_TYPE_OMV',
+        )[0]
+        for title in hits
+    ]
+    assert chosen == ['choir-atv', 'no-choir-atv']
 
 
 def test_album_track_song_prefers_official_audio(monkeypatch):
@@ -1931,6 +2332,148 @@ def test_album_tracks_from_browse_id_resolves_full_tracklist(monkeypatch):
     assert songs[0]['release_type'] == 'Album'
     assert songs[1]['name'] == 'Held Together'
     assert songs[1]['track_number'] == 2
+
+
+def _album_listing(monkeypatch, rows):
+    monkeypatch.setattr(
+        providers,
+        '_cached_album_tracks_and_count',
+        lambda _browse_id: (rows, len(rows)),
+    )
+    monkeypatch.setattr(
+        providers,
+        '_cached_album_meta',
+        lambda _browse_id: {'title': '40K HEAVY METAL', 'type': 'Album'},
+    )
+
+
+def test_album_tracks_from_browse_id_gives_shared_video_tracks_their_own(
+    monkeypatch,
+):
+    # Issue #662: YouTube Music lists one music video for three different
+    # songs of an album. Each title is searched for on its own: the one the
+    # video is keeps it, the others get the song the search found.
+    artist = 'Jonathan Young'
+    _album_listing(
+        monkeypatch,
+        [
+            _album_track_row('h21NK3f-9dc', 'Ultramarines', 1, artist),
+            _album_track_row('h21NK3f-9dc', 'Death Korps of Krieg', 2, artist),
+            _album_track_row('h21NK3f-9dc', 'Tyranids', 3, artist),
+        ],
+    )
+    found = {
+        'Ultramarines': 'h21NK3f-9dc',
+        'Death Korps of Krieg': 'krieg-atv',
+        'Tyranids': 'tyranids-atv',
+    }
+    queries = []
+
+    class _ByTitleYTM:
+        @staticmethod
+        def search(query, **_kw):
+            queries.append(query)
+            title = query.removeprefix(f'{artist} ')
+            return [
+                _search_hit(
+                    found[title], title, artist, 'MUSIC_VIDEO_TYPE_ATV', 180
+                )
+            ]
+
+    monkeypatch.setattr(providers, '_ytm', _ByTitleYTM)
+    songs = album_tracks_from_browse_id('MPREb_x')
+    assert [s['song_id'] for s in songs] == [
+        'h21NK3f-9dc',
+        'krieg-atv',
+        'tyranids-atv',
+    ]
+    assert songs[1]['url'] == 'https://music.youtube.com/watch?v=krieg-atv'
+    assert songs[1]['duration'] == 180
+    assert not any(s.get('_match_by_metadata') for s in songs)
+
+    # The listing is read several times per download: searched once.
+    album_tracks_from_browse_id('MPREb_x')
+    assert len(queries) == 3
+
+
+def test_album_tracks_from_browse_id_matches_unfound_shared_tracks_by_name(
+    monkeypatch,
+):
+    # Nothing found for either title: the first keeps the listed video,
+    # the other is downloaded by matching its name, with no length (the
+    # listed one was the shared video's).
+    _album_listing(
+        monkeypatch,
+        [
+            _album_track_row('XIExyEe3WGI', 'I Know', 7, 'Eivør'),
+            _album_track_row('XIExyEe3WGI', 'Eg Veit', 11, 'Eivør'),
+        ],
+    )
+    monkeypatch.setattr(providers, '_ytm', lambda: _FakeYTM([]))
+    first, second = album_tracks_from_browse_id('MPREb_y')
+    assert first['song_id'] == 'XIExyEe3WGI'
+    assert not first.get('_match_by_metadata')
+    assert first['duration'] == 200
+    assert second['_match_by_metadata'] is True
+    assert second['download_by_metadata'] is True
+    assert second['duration'] == 0
+
+
+def test_album_tracks_from_browse_id_splits_version_titles(monkeypatch):
+    # "(History Version)" passes title matching against the plain title,
+    # but it is another recording: searched for, and the exact title wins
+    # over a plain-title hit listed first.
+    _album_listing(
+        monkeypatch,
+        [
+            _album_track_row('ddddddddddd', 'Varg', 1),
+            _album_track_row('ddddddddddd', 'Varg (History Version)', 2),
+        ],
+    )
+
+    class _ByTitleYTM:
+        @staticmethod
+        def search(query, **_kw):
+            return [
+                _search_hit(
+                    'ddddddddddd',
+                    'Varg',
+                    'Mica Ferreira',
+                    'MUSIC_VIDEO_TYPE_ATV',
+                ),
+                _search_hit(
+                    'history-atv',
+                    'Varg (History Version)',
+                    'Mica Ferreira',
+                    'MUSIC_VIDEO_TYPE_ATV',
+                ),
+            ]
+
+    monkeypatch.setattr(providers, '_ytm', _ByTitleYTM)
+    songs = album_tracks_from_browse_id('MPREb_v')
+    assert [s['song_id'] for s in songs] == ['ddddddddddd', 'history-atv']
+
+
+def test_album_tracks_from_browse_id_keeps_shared_video_of_one_song(
+    monkeypatch,
+):
+    # Two listings of the same song (a reissue in a box set) may share a
+    # video: nothing is searched.
+    _album_listing(
+        monkeypatch,
+        [
+            _album_track_row('ccccccccccc', 'Held Together', 1),
+            _album_track_row('ccccccccccc', 'Held Together', 2),
+        ],
+    )
+
+    def _no_search():
+        raise AssertionError('one song: nothing to search')
+
+    monkeypatch.setattr(providers, '_ytm', _no_search)
+    songs = album_tracks_from_browse_id('MPREb_z')
+    assert [s['song_id'] for s in songs] == ['ccccccccccc'] * 2
+    assert not any(s.get('_match_by_metadata') for s in songs)
 
 
 def test_album_tracks_from_browse_id_backfills_title_featuring_artist(
@@ -3358,6 +3901,23 @@ def test_set_cover_resolution_changes_the_requested_size(monkeypatch):
         set_cover_resolution(DEFAULT_COVER_RESOLUTION)
 
 
+def test_minimum_cover_size_raises_the_first_request(monkeypatch):
+    # A smaller first request would only be swapped for a larger cover
+    # from another source, so the minimum raises it - up to the largest
+    # master YouTube Music keeps (it sends the master when asked for more).
+    monkeypatch.setattr(providers, '_cover_resolution', 600)
+    monkeypatch.setattr(providers, '_cover_minimum', 0)
+    assert providers.cover_resolution() == 600
+    providers.set_cover_minimum(1000)
+    assert providers.cover_resolution() == 1000
+    assert _upgrade_thumbnail(_RAW_THUMB).endswith('=w1000-h1000-l90-rj')
+    providers.set_cover_minimum(5000)
+    assert providers.cover_resolution() == 3000
+    monkeypatch.setattr(providers, '_cover_resolution', 1200)
+    providers.set_cover_minimum(800)
+    assert providers.cover_resolution() == 1200
+
+
 def test_upgrade_thumbnail_replaces_any_prior_size(monkeypatch):
     monkeypatch.setattr(providers, '_cover_resolution', 900)
     # A URL that already carries a completely different size/param tail
@@ -3606,3 +4166,363 @@ def test_packed_source_credit_does_not_accept_different_recording():
         )
         is None
     )
+
+
+# ── Several artists, and the album artist ────────────────────────────────
+
+
+class _FakeYTMVideo:
+    """``get_song`` with a joined ``author``, and a watch playlist that
+    lists the same artists one by one."""
+
+    def __init__(
+        self,
+        author,
+        watch_artists,
+        *,
+        watch_fails=False,
+        watch_title='',
+        channels=None,
+    ):
+        self._author = author
+        self._watch_artists = watch_artists
+        self._watch_fails = watch_fails
+        self._watch_title = watch_title
+        # Artist channel id -> its own name; get_artist fails without one.
+        self._channels = channels or {}
+        self.artist_lookups = []
+
+    def get_artist(self, channel_id):
+        self.artist_lookups.append(channel_id)
+        if channel_id not in self._channels:
+            raise RuntimeError('no such channel')
+        return {'name': self._channels[channel_id]}
+
+    def get_song(self, video_id):
+        return {
+            'videoDetails': {
+                'title': 'Harbor Lights',
+                'author': self._author,
+                'lengthSeconds': '200',
+            }
+        }
+
+    def get_watch_playlist(self, video_id, limit=25):
+        if self._watch_fails:
+            raise RuntimeError('watch playlist down')
+        return {
+            'tracks': [
+                {
+                    'videoId': video_id,
+                    'title': self._watch_title or 'Harbor Lights',
+                    'artists': [
+                        {'name': name, 'id': f'UC{i}'}
+                        for i, name in enumerate(self._watch_artists)
+                    ],
+                }
+            ]
+        }
+
+
+def test_video_details_reads_artists_one_by_one(monkeypatch):
+    fake = _FakeYTMVideo(
+        'Mica Ferreira, Kid Spirit, & Solenne',
+        ['Mica Ferreira', 'Kid Spirit', 'Solenne'],
+    )
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    song = providers._song_from_video_details('vid00000001')
+    assert song['artists'] == ['Mica Ferreira', 'Kid Spirit', 'Solenne']
+
+
+def test_video_details_keeps_a_name_with_a_comma_whole(monkeypatch):
+    fake = _FakeYTMVideo('Coast, Hill & Vale', ['Coast, Hill & Vale'])
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    song = providers._song_from_video_details('vid00000001')
+    assert song['artists'] == ['Coast, Hill & Vale']
+
+
+def test_video_details_adds_a_guest_named_only_in_the_title(monkeypatch):
+    # The watch playlist credits the lead alone; the guest is in the title.
+    fake = _FakeYTMVideo(
+        'Mica Ferreira',
+        ['Mica Ferreira'],
+        watch_title='Harbor Lights (feat. Kid Spirit)',
+    )
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    song = providers._song_from_video_details('vid00000001')
+    assert song['artists'] == ['Mica Ferreira', 'Kid Spirit']
+
+
+def test_video_details_falls_back_to_the_author(monkeypatch):
+    fake = _FakeYTMVideo('Mica Ferreira', [], watch_fails=True)
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    song = providers._song_from_video_details('vid00000001')
+    assert song['artists'] == ['Mica Ferreira']
+
+
+# ── An act YouTube Music credits as its members ─────────────────────────────
+
+
+def test_a_duo_split_into_its_members_is_joined_back(monkeypatch):
+    # The first member links to the duo's own channel, the second to an
+    # unrelated namesake; the guest after them stays a guest.
+    fake = _FakeYTMVideo(
+        'Mica & Tomas',
+        ['Mica', 'Tomas', 'Solenne'],
+        watch_title='Harbor Lights (feat. Kid Spirit)',
+        channels={'UC0': 'Mica & Tomas', 'UC1': 'Tomas', 'UC2': 'Solenne'},
+    )
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    song = providers._song_from_video_details('vid00000001')
+    assert song['artists'] == ['Mica & Tomas', 'Solenne', 'Kid Spirit']
+
+
+def test_a_real_collaboration_is_not_joined(monkeypatch):
+    # Each artist under their own channel's name: a collaboration, even
+    # though the joined credit reads like one act.
+    fake = _FakeYTMVideo(
+        'Mica & Tomas',
+        ['Mica', 'Tomas'],
+        channels={'UC0': 'Mica', 'UC1': 'Tomas'},
+    )
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    song = providers._song_from_video_details('vid00000001')
+    assert song['artists'] == ['Mica', 'Tomas']
+    assert fake.artist_lookups == ['UC0', 'UC1']
+
+
+def test_a_duo_credited_backwards_is_joined_back(monkeypatch):
+    # The namesake first, then the member linked to the duo's channel.
+    fake = _FakeYTMVideo(
+        'Tomas & Mica',
+        ['Tomas', 'Mica', 'Solenne'],
+        channels={'UC0': 'Tomas', 'UC1': 'Mica & Tomas', 'UC2': 'Solenne'},
+    )
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    song = providers._song_from_video_details('vid00000001')
+    assert song['artists'] == ['Mica & Tomas', 'Solenne']
+
+
+def test_a_single_artist_credit_is_not_looked_up(monkeypatch):
+    fake = _FakeYTMVideo('Mica', ['Mica'], channels={'UC0': 'Mica & Tomas'})
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    song = providers._song_from_video_details('vid00000001')
+    assert song['artists'] == ['Mica']
+    assert fake.artist_lookups == []
+
+
+def test_an_unreadable_channel_keeps_the_credit_as_is(monkeypatch):
+    fake = _FakeYTMVideo('Mica & Tomas', ['Mica', 'Tomas'])
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    song = providers._song_from_video_details('vid00000001')
+    assert song['artists'] == ['Mica', 'Tomas']
+
+
+def test_a_failed_channel_lookup_is_retried_later(monkeypatch):
+    fake = _FakeYTMVideo('Mica & Tomas', ['Mica', 'Tomas'])
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    clock = [1000.0]
+    monkeypatch.setattr(providers.time, 'monotonic', lambda: clock[0])
+    assert not providers._artist_channel_name('UC0')
+    # Not on every credit of the same playlist...
+    assert not providers._artist_channel_name('UC0')
+    assert fake.artist_lookups == ['UC0']
+    # ...but a while later, and then it's kept.
+    fake._channels['UC0'] = 'Mica & Tomas'
+    clock[0] += providers._CHANNEL_NAME_RETRY_SECONDS + 1
+    assert providers._artist_channel_name('UC0') == 'Mica & Tomas'
+    assert providers._artist_channel_name('UC0') == 'Mica & Tomas'
+    assert fake.artist_lookups == ['UC0', 'UC0']
+
+
+class _FakeYTMDuoPlaylist:
+    """A playlist whose rows credit a duo as its members, next to a solo
+    song (never looked up)."""
+
+    def __init__(self):
+        self.artist_lookups = []
+        members = [
+            {'name': 'Mica', 'id': 'UCduo'},
+            {'name': 'Tomas', 'id': 'UCnamesake'},
+        ]
+        self._tracks = [
+            {
+                'videoId': 'vid00000001',
+                'title': 'Tide Line',
+                'artists': members,
+                'album': {'name': 'Driftlight'},
+            },
+            {
+                'videoId': 'vid00000002',
+                'title': 'PULSE WIRE',
+                'artists': [{'name': 'Solenne', 'id': 'UCsolo'}],
+                'album': {'name': 'Glass Harbor'},
+            },
+        ]
+
+    def get_playlist(self, playlist_id, limit=None):
+        return {'title': 'Road Trip', 'tracks': self._tracks}
+
+    def get_artist(self, channel_id):
+        self.artist_lookups.append(channel_id)
+        return {'name': {'UCduo': 'Mica & Tomas'}.get(channel_id, 'Tomas')}
+
+
+def test_a_playlist_joins_a_duo_reading_its_channels_up_front(monkeypatch):
+    fake = _FakeYTMDuoPlaylist()
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    title, songs = providers.playlist_info_and_tracks_from_id('PLduo')
+    assert title == 'Road Trip'
+    assert [song['artists'] for song in songs] == [
+        ['Mica & Tomas'],
+        ['Solenne'],
+    ]
+    # Both channels of the two-artist credit, once each; never the solo.
+    assert sorted(fake.artist_lookups) == ['UCduo', 'UCnamesake']
+
+
+class _FakeYTMDuoAlbum:
+    """An album YouTube Music credits, like each of its tracks, to the
+    duo's members."""
+
+    def __init__(self):
+        self.artist_lookups = []
+        members = [
+            {'name': 'Mica', 'id': 'UCduo'},
+            {'name': 'Tomas', 'id': 'UCnamesake'},
+        ]
+        self._album = {
+            'title': 'Driftlight',
+            'artists': members,
+            'tracks': [
+                {
+                    'videoId': f'vid0000000{n}',
+                    'title': title,
+                    'artists': members,
+                    'trackNumber': n,
+                }
+                for n, title in enumerate(['PULSE WIRE', 'Tide Line'], 1)
+            ],
+        }
+
+    def get_album(self, browse_id):
+        return self._album
+
+    def get_artist(self, channel_id):
+        self.artist_lookups.append(channel_id)
+        return {'name': {'UCduo': 'Mica & Tomas'}.get(channel_id, 'Tomas')}
+
+
+def test_an_album_credited_to_a_duos_members_belongs_to_the_duo(
+    monkeypatch,
+):
+    fake = _FakeYTMDuoAlbum()
+    monkeypatch.setattr(providers, '_ytm', lambda: fake)
+    monkeypatch.setattr(
+        providers,
+        '_prefer_official_audio_track',
+        lambda vid, duration, *_a: (vid, duration),
+    )
+    songs = album_tracks_from_browse_id('MPREb_duo')
+    assert [song['album_artist'] for song in songs] == ['Mica & Tomas'] * 2
+    assert [song['artists'] for song in songs] == [['Mica & Tomas']] * 2
+    # One lookup for the whole album.
+    assert fake.artist_lookups == ['UCduo']
+
+
+@pytest.mark.parametrize(
+    ('album_artists', 'expected'),
+    [
+        # A duo album: the first artist, never both joined.
+        (
+            ['Nova Ashworth', 'Wexler'],
+            {'album_artist': 'Nova Ashworth', 'compilation': None},
+        ),
+        (
+            ['Various Artists'],
+            {'album_artist': 'Various Artists', 'compilation': True},
+        ),
+    ],
+)
+def test_album_tracks_carry_the_album_artist(
+    monkeypatch, album_artists, expected
+):
+    monkeypatch.setattr(
+        providers,
+        '_cached_album_tracks_and_count',
+        lambda _bid: (
+            [_album_track_row('aaaaaaaaaaa', 'PULSE WIRE', 1, 'Kid Spirit')],
+            1,
+        ),
+    )
+    monkeypatch.setattr(
+        providers,
+        '_cached_album_meta',
+        lambda _bid: {'title': 'Driftlight', 'artists': album_artists},
+    )
+    (song,) = album_tracks_from_browse_id('MPREb_nQ0wPNHCFH9')
+    assert {k: song.get(k) for k in expected} == expected
+
+
+def test_a_single_video_is_never_a_compilation_by_its_catalog_album(
+    monkeypatch,
+):
+    # YouTube Music links an audio video to whichever release sharing
+    # it it likes - often a compilation that doesn't list that video.
+    monkeypatch.setattr(
+        providers,
+        '_song_from_video_details',
+        lambda _vid: {
+            'song_id': 'vid00000001',
+            'name': 'Harbor Lights',
+            'artists': ['Mica Ferreira', 'Kid Spirit'],
+            'source': 'youtube',
+        },
+    )
+    match = {
+        'videoId': 'vid00000001',
+        'title': 'Harbor Lights',
+        'album': {'name': 'Glass Harbor', 'id': 'MPREb_compilation'},
+    }
+    monkeypatch.setattr(
+        providers, '_find_youtube_music_match', lambda _s: ('x', match)
+    )
+    monkeypatch.setattr(
+        providers, 'youtube_music_track_index_for_match', lambda *_a: (2, 9)
+    )
+    monkeypatch.setattr(
+        providers,
+        '_cached_album_meta',
+        lambda _bid: {'title': 'Glass Harbor', 'artists': ['Various Artists']},
+    )
+    song = song_from_video_id('vid00000001')
+    assert song['album_name'] == 'Glass Harbor'
+    assert 'album_artist' not in song
+    assert 'compilation' not in song
+
+
+def test_enrich_from_match_leaves_a_spotify_song_album_artist_alone(
+    monkeypatch,
+):
+    # The match may be another release (a compilation) of the same
+    # recording: a Spotify song keeps its own album's artist.
+    monkeypatch.setattr(
+        providers, 'youtube_music_track_index_for_match', lambda *_a: (2, 9)
+    )
+    monkeypatch.setattr(
+        providers,
+        '_cached_album_meta',
+        lambda _bid: {'title': 'Glass Harbor', 'artists': ['Various Artists']},
+    )
+    match = {'album': {'name': 'Glass Harbor', 'id': 'MPREb_compilation'}}
+    song = {
+        'name': 'Harbor Lights',
+        'artists': ['Mica Ferreira'],
+        'album_name': 'Glass Harbor',
+        'year': '2001',
+        'release_type': 'album',
+        'source': 'spotify',
+    }
+    out = providers.enrich_from_match(song, match)
+    assert 'album_artist' not in out
+    assert 'compilation' not in out

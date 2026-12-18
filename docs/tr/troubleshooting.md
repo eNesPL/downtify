@@ -77,6 +77,21 @@ Downtify otomatik indirilen her parçayı veritabanına kaydeder; bu yüzden dos
 
 Dosyalar her yeniden başlatmada kayboluyorsa `/downloads` birimi kalıcı değildir — çözüm yukarıdakiyle aynı.
 
+## Bir Spotify mix'i, mix'imde olmayan şarkıları indiriyor
+
+Daily Mix'ler, Haftalık Keşif, Yeni Çıkanlar Radarı ve Spotify'ın diğer "senin için" listeleri şarkılarını yalnızca oturum açmışken sana gösterir. Downtify Spotify'ı hesapsız okur; bu yüzden Spotify'ın oturum açmamış birine gösterdiği sürümü alır ve bu sürümde tamamen farklı şarkılar olabilir. Mix'in şarkılarını Spotify'da kendi çalma listene kopyala ve onu izle. Bkz. [Senin için yapılmış Spotify mix'leri](features/playlist-monitor.md#spotify-mixes-made-for-you).
+
+## Spotify çalma listeleri yüklenmez oluyor
+
+Downtify, Spotify’ın kendi web oynatıcısının yaptığı gibi Spotify’ı oturum açmadan okur. Her istek sorgusunu o oynatıcıdan alınan bir kodla adlandırır ve Spotify bu kodları arada bir değiştirir. Spotify bunlardan birini kabul etmeyi bırakınca (`PersistedQueryNotFound` yanıtını verir) Downtify:
+
+1. `open.spotify.com` adresini açar, oynatıcının betiğini (bir sanatçının tüm diskografisi için de oynatıcının onu yükleyen kısmını) okur ve güncel kodu bulur;
+2. isteği bu kodla yeniden gönderir ve kodu `<data>/spotify_hashes.json` içinde saklar; böylece o andan itibaren, yeniden başlatmadan sonra da kullanılır.
+
+Günlükte `Spotify changed the fetchPlaylist query; using its new code …` yazar ve **Spotify** [bildirimi](features/notifications.md) “Fixed by itself” der. Kod araması sorgu başına en fazla 10 dakikada bir yapılır.
+
+Oynatıcıda o sorgu artık hiç yoksa günlükte `Spotify refuses the … query and no new code was found` yazar ve bildirim “Reading Spotify is broken” der. O zaman bir Downtify güncellemesi Spotify’ın değişikliğine uyana kadar Spotify çalma listeleri, takipler ve sanatçı sayfaları başarısız olur. Öğrenilen bir kod yalnızca yerini aldığı yerleşik kodun yerine kullanılır; bu yüzden daha yeni kodlar getiren bir güncelleme onları kullanır.
+
 ## “Could not find a YouTube match for '…'”
 
 Ne YouTube Music ne de standart YouTube, eşleştiricinin denetimlerini geçen bir sonuç döndürdü — kaynağa benzeyen başlık, en az bir ortak sanatçı, karaoke/cover/canlı/başka dil sürümü olmama ve Spotify’ınkinin 30 saniye içinde bir süre. [Nasıl çalışır](how-it-works.md#fallback-to-standard-youtube) sayfasına bakın.
@@ -94,3 +109,5 @@ Downtify meta verileri Spotify’dan çözümler ve sesi YouTube Music’te eşl
 - Downtify sürümü (kenar çubuğunun altında ve **Ayarlar → Hakkında** içinde görünür),
 - hatanın çevresindeki kapsayıcı günlükleri (`docker compose logs downtify`),
 - ve çerezlerin yapılandırılıp yapılandırılmadığı.
+
+Bunların hepsini tek seferde vermenin en hızlı yolu: **Ayarlar → Hakkında → Tanılamayı dışa aktar**, sürümü, ayarları ve son günlükleri gizli değerler olmadan içeren bir dosya indirir (bkz. [Tanılamayı dışa aktar](features/diagnostics.md)). Issue’ya ekleyin.

@@ -8,7 +8,8 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
-from downtify.deezer import (
+from downtify.metadata import deezer
+from downtify.metadata.deezer import (
     exact_artist_picture,
     fetch_artist_full,
     fetch_chart,
@@ -36,7 +37,8 @@ def test_search_artist_maps_picture_xl():
         ],
     }
     with patch(
-        'downtify.deezer.httpx.get', return_value=_mock_response(payload)
+        'downtify.metadata.deezer.httpx.get',
+        return_value=_mock_response(payload),
     ):
         results = search_artist('TestArtist')
     assert results == [
@@ -59,7 +61,8 @@ def test_search_artist_falls_back_to_smaller_pictures():
         ],
     }
     with patch(
-        'downtify.deezer.httpx.get', return_value=_mock_response(payload)
+        'downtify.metadata.deezer.httpx.get',
+        return_value=_mock_response(payload),
     ):
         results = search_artist('TestArtist')
     assert results[0]['image_url'] == 'https://example.com/medium.jpg'
@@ -68,19 +71,22 @@ def test_search_artist_falls_back_to_smaller_pictures():
 def test_search_artist_skips_rows_without_image():
     payload = {'data': [{'name': 'NoPhotoArtist'}]}
     with patch(
-        'downtify.deezer.httpx.get', return_value=_mock_response(payload)
+        'downtify.metadata.deezer.httpx.get',
+        return_value=_mock_response(payload),
     ):
         assert search_artist('NoPhotoArtist') == []
 
 
 def test_search_artist_empty_query_returns_empty_without_request():
-    with patch('downtify.deezer.httpx.get') as mock_get:
+    with patch('downtify.metadata.deezer.httpx.get') as mock_get:
         assert search_artist('   ') == []
     mock_get.assert_not_called()
 
 
 def test_search_artist_request_failure_returns_empty():
-    with patch('downtify.deezer.httpx.get', side_effect=Exception('boom')):
+    with patch(
+        'downtify.metadata.deezer.httpx.get', side_effect=Exception('boom')
+    ):
         assert search_artist('TestArtist') == []
 
 
@@ -158,7 +164,7 @@ _CHART_PAYLOAD = {
 
 def test_fetch_chart_maps_every_section():
     with patch(
-        'downtify.deezer.httpx.get',
+        'downtify.metadata.deezer.httpx.get',
         return_value=_mock_response(_CHART_PAYLOAD),
     ):
         chart = fetch_chart()
@@ -234,14 +240,17 @@ def test_fetch_chart_track_without_preview_has_empty_preview_url():
         'playlists': {},
     }
     with patch(
-        'downtify.deezer.httpx.get', return_value=_mock_response(payload)
+        'downtify.metadata.deezer.httpx.get',
+        return_value=_mock_response(payload),
     ):
         chart = fetch_chart()
     assert not chart['tracks'][0]['preview_url']
 
 
 def test_fetch_chart_raises_on_request_failure():
-    with patch('downtify.deezer.httpx.get', side_effect=Exception('boom')):
+    with patch(
+        'downtify.metadata.deezer.httpx.get', side_effect=Exception('boom')
+    ):
         with pytest.raises(ValueError, match='Could not reach Deezer'):
             fetch_chart()
 
@@ -249,7 +258,8 @@ def test_fetch_chart_raises_on_request_failure():
 def test_fetch_chart_raises_on_reported_error():
     payload = {'error': {'code': 4, 'message': 'Quota limit exceeded'}}
     with patch(
-        'downtify.deezer.httpx.get', return_value=_mock_response(payload)
+        'downtify.metadata.deezer.httpx.get',
+        return_value=_mock_response(payload),
     ):
         with pytest.raises(ValueError, match='Deezer refused'):
             fetch_chart()
@@ -267,7 +277,7 @@ def test_fetch_chart_clamps_limit():
             'playlists': {},
         })
 
-    with patch('downtify.deezer.httpx.get', side_effect=fake_get):
+    with patch('downtify.metadata.deezer.httpx.get', side_effect=fake_get):
         fetch_chart(limit=999)
     assert captured['limit'] == 50
 
@@ -283,7 +293,8 @@ def test_resolve_artist_id_matches_case_insensitively():
         ]
     }
     with patch(
-        'downtify.deezer.httpx.get', return_value=_mock_response(payload)
+        'downtify.metadata.deezer.httpx.get',
+        return_value=_mock_response(payload),
     ):
         assert resolve_artist_id('Avril Lavigne') == '35'
 
@@ -291,19 +302,22 @@ def test_resolve_artist_id_matches_case_insensitively():
 def test_resolve_artist_id_no_exact_match_returns_none():
     payload = {'data': [{'id': 111, 'name': 'Someone Else'}]}
     with patch(
-        'downtify.deezer.httpx.get', return_value=_mock_response(payload)
+        'downtify.metadata.deezer.httpx.get',
+        return_value=_mock_response(payload),
     ):
         assert resolve_artist_id('Avril Lavigne') is None
 
 
 def test_resolve_artist_id_empty_name_returns_none_without_request():
-    with patch('downtify.deezer.httpx.get') as mock_get:
+    with patch('downtify.metadata.deezer.httpx.get') as mock_get:
         assert resolve_artist_id('   ') is None
     mock_get.assert_not_called()
 
 
 def test_resolve_artist_id_request_failure_returns_none():
-    with patch('downtify.deezer.httpx.get', side_effect=Exception('boom')):
+    with patch(
+        'downtify.metadata.deezer.httpx.get', side_effect=Exception('boom')
+    ):
         assert resolve_artist_id('Avril Lavigne') is None
 
 
@@ -335,9 +349,9 @@ def test_fetch_artist_full_parses_bio_social_and_related():
         ],
     }
     with (
-        patch('downtify.deezer.httpx.get', return_value=auth_resp),
+        patch('downtify.metadata.deezer.httpx.get', return_value=auth_resp),
         patch(
-            'downtify.deezer.httpx.post',
+            'downtify.metadata.deezer.httpx.post',
             return_value=_mock_response(graphql_payload),
         ) as mock_post,
     ):
@@ -359,13 +373,17 @@ def test_fetch_artist_full_parses_bio_social_and_related():
 
 
 def test_fetch_artist_full_missing_token_raises():
-    with patch('downtify.deezer.httpx.get', return_value=_mock_response({})):
+    with patch(
+        'downtify.metadata.deezer.httpx.get', return_value=_mock_response({})
+    ):
         with pytest.raises(ValueError, match='Could not fetch'):
             fetch_artist_full('35', 'en')
 
 
 def test_fetch_artist_full_request_failure_raises():
-    with patch('downtify.deezer.httpx.get', side_effect=Exception('boom')):
+    with patch(
+        'downtify.metadata.deezer.httpx.get', side_effect=Exception('boom')
+    ):
         with pytest.raises(ValueError, match='Could not fetch'):
             fetch_artist_full('35', 'en')
 
@@ -404,7 +422,7 @@ def _serve(rows):
     resp = MagicMock()
     resp.raise_for_status = lambda: None
     resp.json.return_value = {'data': rows}
-    return patch('downtify.deezer.httpx.get', return_value=resp)
+    return patch('downtify.metadata.deezer.httpx.get', return_value=resp)
 
 
 def test_resolve_artist_id_prefers_the_most_popular_namesake():
@@ -511,7 +529,8 @@ def test_exact_artist_picture_raises_when_deezer_cant_be_reached():
 
     with (
         patch(
-            'downtify.deezer.httpx.get', side_effect=Exception('network down')
+            'downtify.metadata.deezer.httpx.get',
+            side_effect=Exception('network down'),
         ),
         pytest.raises(ValueError, match='Could not reach Deezer'),
     ):
@@ -538,7 +557,7 @@ def test_exact_artist_picture_raises_when_deezer_reports_its_quota():
 
     with (
         patch(
-            'downtify.deezer.httpx.get',
+            'downtify.metadata.deezer.httpx.get',
             return_value=_ok_response(_QUOTA_ANSWER),
         ),
         pytest.raises(ValueError, match='refused'),
@@ -548,7 +567,8 @@ def test_exact_artist_picture_raises_when_deezer_reports_its_quota():
 
 def test_resolve_artist_id_and_search_artist_do_not_take_the_quota_for_no_match():
     with patch(
-        'downtify.deezer.httpx.get', return_value=_ok_response(_QUOTA_ANSWER)
+        'downtify.metadata.deezer.httpx.get',
+        return_value=_ok_response(_QUOTA_ANSWER),
     ):
         assert resolve_artist_id('Foo Fighters') is None
         assert search_artist('Foo Fighters') == []
@@ -556,7 +576,10 @@ def test_resolve_artist_id_and_search_artist_do_not_take_the_quota_for_no_match(
 
 def test_a_search_answer_that_is_not_an_object_counts_as_a_failure():
     with (
-        patch('downtify.deezer.httpx.get', return_value=_ok_response([1, 2])),
+        patch(
+            'downtify.metadata.deezer.httpx.get',
+            return_value=_ok_response([1, 2]),
+        ),
         pytest.raises(ValueError, match='unexpected'),
     ):
         exact_artist_picture('Foo Fighters')
@@ -566,7 +589,41 @@ def test_exact_artist_picture_raises_on_a_refusal_such_as_a_rate_limit():
     request = httpx.Request('GET', 'https://api.deezer.com/search/artist')
     response = httpx.Response(429, request=request)
     with (
-        patch('downtify.deezer.httpx.get', return_value=response),
+        patch('downtify.metadata.deezer.httpx.get', return_value=response),
         pytest.raises(ValueError, match='Could not reach Deezer'),
     ):
         exact_artist_picture('Paramore')
+
+
+# ── _get_json ────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ('error', 'code'),
+    [
+        ({'type': 'DataException', 'code': 800}, 800),
+        ({'type': 'Exception', 'code': 4}, 4),
+        ({'type': 'Exception'}, 0),
+        ({'type': 'Exception', 'code': 'x'}, 0),
+        ('refused', 0),
+    ],
+)
+def test_get_json_refusal_carries_the_code(error, code):
+    with patch(
+        'downtify.metadata.deezer.httpx.get',
+        return_value=_mock_response({'error': error}),
+    ):
+        with pytest.raises(deezer.DeezerRefused) as exc:
+            deezer._get_json('https://api.deezer.com/album/1')
+    assert exc.value.code == code
+    assert isinstance(exc.value, ValueError)
+    assert str(exc.value) == 'Deezer refused the request'
+
+
+def test_get_json_transport_failure_is_a_plain_value_error():
+    with patch(
+        'downtify.metadata.deezer.httpx.get', side_effect=Exception('boom')
+    ):
+        with pytest.raises(ValueError, match='reach Deezer') as exc:
+            deezer._get_json('https://api.deezer.com/album/1')
+    assert not isinstance(exc.value, deezer.DeezerRefused)

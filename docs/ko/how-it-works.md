@@ -50,7 +50,7 @@ YouTube URL을 직접 입력한 경우 이 단계는 건너뛰며, Downtify는 �
 
 ### 다운로드
 
-[yt-dlp](https://github.com/yt-dlp/yt-dlp)가 YouTube에서 오디오를 내려받습니다. Downtify는 YouTube의 봇 탐지 도전을 피하기 위해 여러 플레이어 클라이언트(`ios`, `android`, `web_embedded`, `mweb`, `web`, `tv`)를 순서대로 시도하도록 설정합니다. 고급 안티봇 옵션은 [환경 변수](getting-started/environment-variables.md)를 참고하세요.
+[yt-dlp](https://github.com/yt-dlp/yt-dlp)가 YouTube에서 오디오를 내려받습니다. Downtify는 YouTube의 봇 탐지 도전을 피하기 위해 여러 플레이어 클라이언트(`tv_samsung`, `visionos`, `ios`, `android`, `web_embedded`, `mweb`, `web`, `tv`)를 순서대로 시도하도록 설정합니다. 고급 안티봇 옵션은 [환경 변수](getting-started/environment-variables.md)를 참고하세요.
 
 ### 변환
 
@@ -63,7 +63,9 @@ YouTube URL을 직접 입력한 경우 이 단계는 건너뛰며, Downtify는 �
 | 태그 | 기록 여부 |
 |-----|---------|
 | 제목 | 예 |
-| 아티스트 | 예 |
+| 아티스트 | 예, 참여한 모든 아티스트이며 `ARTISTS` 태그에도 값마다 한 명씩 기록 |
+| 앨범 아티스트 | 예, 원본이 앨범에 표시한 아티스트, 없으면 첫 번째 아티스트 |
+| 컴필레이션 플래그 | 원본이 "Various Artists"로 표시한 앨범이나 관리자가 컴필레이션으로 표시한 앨범에만 |
 | 앨범 | 예 |
 | 연도 | 예 |
 | 앨범 커버(JPEG) | 예 |
@@ -80,4 +82,4 @@ Downtify는 **WebSocket** 연결(`/api/ws`)로 다운로드 진행 상황을 브
 
 출력 파일 이름은 설정에서 지정한 템플릿(기본값 `{artists} - {title}`)으로 만들어집니다. 파일 이름에 쓸 수 없는 문자는 제거됩니다.
 
-*아티스트별로 정리*가 켜져 있으면 파일은 대표 아티스트 이름의 하위 폴더에 놓입니다. 그렇지 않으면 개별 트랙은 다운로드 디렉터리의 최상위에, 재생목록/앨범 트랙은 재생목록 또는 앨범별 하위 폴더에 놓입니다.
+*아티스트별로 정리*가 켜져 있으면 파일은 앨범 아티스트 이름의 하위 폴더에 놓입니다. 여러 아티스트 컴필레이션의 트랙이라면 그 트랙의 첫 번째 아티스트 폴더에 놓입니다. 그렇지 않으면 개별 트랙은 다운로드 디렉터리의 최상위에, 재생목록/앨범 트랙은 재생목록 또는 앨범별 하위 폴더에 놓입니다. [여러 아티스트와 컴필레이션](features/file-organization.md#several-artists-and-compilations)을 참고하세요.

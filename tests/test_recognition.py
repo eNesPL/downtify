@@ -9,10 +9,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from downtify import api, recognition
+from downtify import recognition
 from downtify import recognition_routes as routes
-from downtify.auth import ADMIN, CLIENT, rule_for
+from downtify.auth.core import ADMIN, CLIENT, rule_for
 from downtify.recognition_store import RecognitionStore
+from downtify.services import state as app_state
+from downtify.sources import providers
 
 VIDEO = 'abcdefghijk'
 URL = f'https://www.youtube.com/watch?v={VIDEO}'
@@ -235,10 +237,10 @@ def test_queue_has_per_user_limit(tmp_path):
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.setattr(
-        api.state, 'recognition', RecognitionStore(tmp_path / 'library.db')
+        app_state.state, 'recognition', RecognitionStore(tmp_path / 'library.db')
     )
-    monkeypatch.setattr(api.state, 'recognition_semaphore', None)
-    monkeypatch.setattr(api.state, 'background_tasks', set())
+    monkeypatch.setattr(app_state.state, 'recognition_semaphore', None)
+    monkeypatch.setattr(app_state.state, 'background_tasks', set())
     monkeypatch.setattr(
         recognition,
         'recognize',
@@ -286,7 +288,7 @@ def test_complete_recognition_approval_recommendation_flow(
 ):
     job = _ready(client)
     assert job['status'] == 'review'
-    assert api.state.recognition.approved(job['source']['key'], 1) is None
+    assert app_state.state.recognition.approved(job['source']['key'], 1) is None
     response = client.patch(
         f'/api/music/recognition/{job["id"]}',
         json={'action': 'accept', 'candidate_index': 0},
@@ -294,7 +296,7 @@ def test_complete_recognition_approval_recommendation_flow(
     assert response.status_code == 200
     called = []
     monkeypatch.setattr(
-        api.providers,
+        providers,
         'youtube_similar_tracks',
         lambda a, t, limit: (
             called.append((a, t)) or {'artist': a, 'track': t, 'tracks': []}
@@ -379,11 +381,11 @@ def test_library_access_is_checked_before_reading_tags(
 ):
     path = tmp_path / 'secret.mp3'
     path.write_bytes(b'do not read')
-    monkeypatch.setattr(api, 'resolve_library_file', lambda *a: path)
-    monkeypatch.setattr(api, 'allowed_entry_keys', lambda *a: {'owned'})
-    monkeypatch.setattr(api, 'stored_content_key', lambda *a: 'foreign')
+    monkeypatch.setattr(routes, 'resolve_library_file', lambda *a: path)
+    monkeypatch.setattr(routes.access, 'allowed_entry_keys', lambda *a: {'owned'})
+    monkeypatch.setattr(routes.ownership, 'stored_content_key', lambda *a: 'foreign')
     monkeypatch.setattr(
-        api, 'read_audio_metadata', lambda *a: pytest.fail('foreign tags read')
+        routes, 'read_audio_metadata', lambda *a: pytest.fail('foreign tags read')
     )
     assert (
         client.post(
@@ -418,11 +420,11 @@ def test_scan_checkpoints_skip_processed_tracks(client, monkeypatch, tmp_path):
         files.append({'file': path.name})
     monkeypatch.setattr(routes, 'list_library_entries', lambda *a, **kw: files)
     monkeypatch.setattr(
-        api, 'resolve_library_file', lambda file, ctx: tmp_path / file
+        routes, 'resolve_library_file', lambda file, ctx: tmp_path / file
     )
-    monkeypatch.setattr(api, 'allowed_entry_keys', lambda *a: None)
+    monkeypatch.setattr(routes.access, 'allowed_entry_keys', lambda *a: None)
     monkeypatch.setattr(
-        api, 'read_audio_metadata', lambda *a: {'title': 'AMV'}
+        routes, 'read_audio_metadata', lambda *a: {'title': 'AMV'}
     )
     first = client.post('/api/music/library/scan', json={})
     assert first.status_code == 202

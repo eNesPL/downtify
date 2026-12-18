@@ -2,10 +2,13 @@
   <div
     class="mx-auto flex max-w-[1280px] flex-col gap-6 px-4 pt-6 sm:px-6 md:pt-8 lg:px-10"
   >
-    <PageHeader
-      :title="t('settings.title')"
-      :subtitle="t('settings.subtitle')"
-    />
+    <PageHeader :title="t('settings.title')" :subtitle="t('settings.subtitle')">
+      <SettingsSearch
+        v-if="sm.loaded.value"
+        :sections="sections"
+        @go="goToSetting"
+      />
+    </PageHeader>
 
     <div class="grid items-start gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
       <!-- Section navigation -->
@@ -35,15 +38,32 @@
         </RouterLink>
       </nav>
 
-      <div v-if="!sm.loaded.value" class="flex flex-col gap-3">
-        <UiSkeleton v-for="n in 4" :key="n" class="h-20 !rounded-panel" />
-      </div>
+      <UiPanelSkeleton v-if="!sm.loaded.value" :count="2" />
 
       <Transition v-else name="page" mode="out-in">
-        <div :key="section" class="flex min-w-0 flex-col gap-8">
+        <div
+          :key="section"
+          :data-settings-section="section"
+          class="flex min-w-0 flex-col gap-8"
+        >
           <!-- General -->
           <template v-if="section === 'general'">
             <AccountSettings v-if="!auth.authDisabled.value" />
+            <SettingGroup
+              v-if="auth.isAdmin.value"
+              :title="t('libraryOnly.title')"
+              :description="t('libraryOnly.hint')"
+            >
+              <SettingRow
+                :label="t('libraryOnly.enable')"
+                :description="t('libraryOnly.serverHint')"
+              >
+                <UiSwitch
+                  v-model="s.library_only"
+                  :aria-label="t('libraryOnly.enable')"
+                />
+              </SettingRow>
+            </SettingGroup>
             <SettingGroup
               :title="t('settings.appearance')"
               :description="t('settings.personalHint')"
@@ -60,6 +80,11 @@
                       value: 'dark',
                       icon: 'moon',
                       label: t('settings.themeDark'),
+                    },
+                    {
+                      value: 'grey',
+                      icon: 'contrast',
+                      label: t('settings.themeGrey'),
                     },
                     {
                       value: 'light',
@@ -101,6 +126,35 @@
                   v-model="showLyrics"
                   :aria-label="t('settings.showLyrics')"
                 />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.playVideos')"
+                :description="t('settings.playVideosHint')"
+              >
+                <UiSwitch
+                  v-model="playVideos"
+                  :aria-label="t('settings.playVideos')"
+                />
+              </SettingRow>
+            </SettingGroup>
+            <RadioSettings v-if="auth.isAdmin.value" />
+            <NormalizationSettings />
+            <SettingGroup
+              v-if="auth.isAdmin.value"
+              :title="t('maintenance.sectionLoudness')"
+            >
+              <SettingRow
+                :label="t('settings.loudnessMoved')"
+                :description="t('settings.loudnessMovedHint')"
+              >
+                <UiButton
+                  variant="ghost"
+                  size="sm"
+                  :to="{ name: 'Maintenance', hash: '#loudness' }"
+                  icon-right="arrow-up-right"
+                >
+                  {{ t('settings.ratingsOpenMaintenance') }}
+                </UiButton>
               </SettingRow>
             </SettingGroup>
             <SettingGroup :title="t('settings.playlistsGroup')">
@@ -152,6 +206,25 @@
                 @enable-slskd="s.slskd.enabled = true"
                 @enable-deemix="s.deemix.enabled = true"
               />
+              <p
+                v-if="onlyOwnServers"
+                class="px-4 pt-3 text-[13px] text-pretty text-warn"
+                role="status"
+              >
+                {{ t('settings.sourcesOwnServersOnly') }}
+              </p>
+              <div class="px-4 pt-4 pb-1 text-[13px] text-pretty text-muted">
+                <p class="font-semibold text-fg">
+                  {{ t('settings.sourceNeedsTitle') }}
+                </p>
+                <ul class="mt-1.5 flex list-disc flex-col gap-1 pl-5">
+                  <li>{{ t('settings.sourceNeedsSlskd') }}</li>
+                  <li>{{ t('settings.sourceNeedsDeemix') }}</li>
+                  <li>{{ t('settings.sourceNeedsYoutube') }}</li>
+                  <li>{{ t('settings.sourceNeedsSoundcloud') }}</li>
+                </ul>
+                <p class="mt-1.5">{{ t('settings.sourceNeedsCover') }}</p>
+              </div>
             </SettingGroup>
 
             <SettingGroup
@@ -189,24 +262,16 @@
                     placeholder="/slskd"
                     mono
                   />
-                  <div class="grid grid-cols-2 gap-3">
-                    <UiInput
-                      v-model="s.slskd.download_timeout_seconds"
-                      :label="t('settings.slskdTimeout')"
-                      type="number"
-                      min="30"
-                      max="3600"
-                      suffix="s"
-                    />
-                    <UiInput
-                      v-model="s.slskd.queued_timeout_seconds"
-                      :label="t('settings.slskdQueuedTimeout')"
-                      type="number"
-                      min="15"
-                      max="3600"
-                      suffix="s"
-                    />
-                  </div>
+                </div>
+                <div class="grid gap-4 px-5 py-4 sm:grid-cols-2">
+                  <UiInput
+                    v-model="s.slskd.outage_pause_after"
+                    :label="t('settings.slskdOutagePause')"
+                    :hint="t('settings.slskdOutagePauseHint')"
+                    type="number"
+                    min="0"
+                    max="1000"
+                  />
                 </div>
                 <div class="px-5 py-4">
                   <ConnectionTest
@@ -222,6 +287,15 @@
                   <UiSwitch
                     v-model="s.slskd.leave_in_place"
                     :aria-label="t('settings.slskdInPlace')"
+                  />
+                </SettingRow>
+                <SettingRow
+                  :label="t('settings.slskdKeepCover')"
+                  :description="t('settings.slskdKeepCoverHint')"
+                >
+                  <UiSwitch
+                    v-model="s.slskd.keep_file_cover"
+                    :aria-label="t('settings.slskdKeepCover')"
                   />
                 </SettingRow>
               </template>
@@ -283,16 +357,36 @@
             </SettingGroup>
 
             <SettingGroup :title="t('settings.youtubeTitle')">
+              <YtdlpCard />
               <CookiesCard />
             </SettingGroup>
           </template>
 
           <!-- Downloads & files -->
           <template v-else-if="section === 'files'">
+            <GlobalQueueControl />
+            <SettingGroup :title="t('settings.diskSpaceGroup')">
+              <div class="grid gap-4 px-5 py-4 sm:grid-cols-2">
+                <UiInput
+                  v-model="s.min_free_space_gb"
+                  :label="t('settings.minFreeSpace')"
+                  :hint="t('settings.minFreeSpaceHint')"
+                  type="number"
+                  min="0"
+                  max="10000"
+                />
+              </div>
+            </SettingGroup>
             <SettingGroup :title="t('settings.audioGroup')">
               <SettingRow
                 :label="t('settings.format')"
-                :description="t('settings.formatHint')"
+                :description="
+                  s.format === 'original'
+                    ? t('settings.formatOriginalHint')
+                    : s.keep_youtube_original
+                      ? t('settings.formatKeepYoutubeHint')
+                      : t('settings.formatHint')
+                "
               >
                 <UiSegmented
                   v-model="s.format"
@@ -300,7 +394,10 @@
                   :options="
                     sm.settingsOptions.format.map((f) => ({
                       value: f,
-                      label: f.toUpperCase(),
+                      label:
+                        f === 'original'
+                          ? t('settings.formatOriginal')
+                          : f.toUpperCase(),
                     }))
                   "
                 />
@@ -308,16 +405,22 @@
               <SettingRow
                 :label="t('settings.bitrate')"
                 :description="
-                  s.format === 'flac'
-                    ? t('settings.bitrateLossless')
-                    : t('settings.bitrateHint')
+                  s.format === 'original'
+                    ? t('settings.bitrateOriginal')
+                    : s.format === 'flac'
+                      ? t('settings.bitrateLossless')
+                      : s.keep_youtube_original
+                        ? t('settings.bitrateKeepYoutubeHint')
+                        : t('settings.bitrateHint')
                 "
               >
                 <UiSegmented
                   v-model="s.bitrate"
                   show-labels
                   :class="
-                    s.format === 'flac' ? 'pointer-events-none opacity-40' : ''
+                    s.format === 'flac' || s.format === 'original'
+                      ? 'pointer-events-none opacity-40'
+                      : ''
                   "
                   :options="
                     sm.settingsOptions.bitrate.map((b) => ({
@@ -326,6 +429,140 @@
                     }))
                   "
                 />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.keepYoutubeOriginal')"
+                :description="
+                  s.format === 'original'
+                    ? t('settings.keepYoutubeOriginalCovered')
+                    : t('settings.keepYoutubeOriginalHint')
+                "
+              >
+                <UiSwitch
+                  v-model="s.keep_youtube_original"
+                  :class="
+                    s.format === 'original'
+                      ? 'pointer-events-none opacity-40'
+                      : ''
+                  "
+                  :aria-label="t('settings.keepYoutubeOriginal')"
+                />
+              </SettingRow>
+              <YoutubeQualityInfo />
+              <SettingRow
+                id="avoid-formats"
+                :label="t('settings.avoidFormats')"
+                :description="t('settings.avoidFormatsHint')"
+                stacked
+              >
+                <FormatPicker
+                  v-model="s.avoid_formats"
+                  :locked="lockedAvoidFormats"
+                  :locked-hint="t('settings.avoidFormatsLocked')"
+                  :label="t('settings.avoidFormats')"
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.verifyAudio')"
+                :description="t('settings.verifyAudioHint')"
+              >
+                <UiSwitch
+                  v-model="s.verify_downloaded_audio"
+                  :aria-label="t('settings.verifyAudio')"
+                />
+              </SettingRow>
+            </SettingGroup>
+
+            <!-- Which Soulseek files slskd may pick (the quality ladder,
+                 downtify/sources/quality_ladder.py). Always shown, so the
+                 settings search can reach it; it only applies with slskd
+                 on. -->
+            <SettingGroup
+              id="slskd-quality"
+              :title="t('settings.slskdLadderGroup')"
+              :description="t('settings.slskdLadderGroupHint')"
+            >
+              <p
+                v-if="!s.slskd.enabled"
+                class="px-5 pt-4 text-[13px] text-pretty text-muted"
+                role="status"
+              >
+                {{ t('settings.slskdLadderOffHint') }}
+              </p>
+              <SlskdQualityLadder
+                v-model="s.slskd.ladder"
+                :avoid-formats="s.avoid_formats"
+                @show-avoid="goToAnchor('#avoid-formats')"
+              />
+              <SettingRow
+                :label="t('settings.slskdPreferBitrate')"
+                :description="t('settings.slskdPreferBitrateHint')"
+              >
+                <UiSwitch
+                  v-model="s.slskd.ladder.prefer_bitrate"
+                  :aria-label="t('settings.slskdPreferBitrate')"
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.slskdLadderSearchHarder')"
+                :description="t('settings.slskdLadderSearchHarderHint')"
+              >
+                <UiSwitch
+                  v-model="s.slskd.ladder.search_harder"
+                  :aria-label="t('settings.slskdLadderSearchHarder')"
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.slskdLadderTimers')"
+                :description="t('settings.slskdLadderTimersHint')"
+                stacked
+              >
+                <div class="grid w-full gap-4 sm:grid-cols-2">
+                  <UiInput
+                    v-model="s.slskd.download_timeout_seconds"
+                    :label="t('settings.slskdLadderNormalTimeout')"
+                    :hint="t('settings.slskdLadderNormalTimeoutHint')"
+                    type="number"
+                    min="30"
+                    max="3600"
+                    suffix="s"
+                  />
+                  <UiInput
+                    v-model="s.slskd.ladder.harder_timeout_seconds"
+                    :label="t('settings.slskdLadderHarderTimeout')"
+                    :hint="t('settings.slskdLadderHarderTimeoutHint')"
+                    type="number"
+                    min="1"
+                    max="3600"
+                    suffix="s"
+                  />
+                  <UiInput
+                    v-model="s.slskd.ladder.backup_timeout_seconds"
+                    :label="t('settings.slskdLadderBackupTimeout')"
+                    :hint="t('settings.slskdLadderBackupTimeoutHint')"
+                    type="number"
+                    min="1"
+                    max="3600"
+                    suffix="s"
+                  />
+                  <UiInput
+                    v-model="s.slskd.queued_timeout_seconds"
+                    :label="t('settings.slskdQueuedTimeout')"
+                    :hint="t('settings.slskdQueuedTimeoutHint')"
+                    type="number"
+                    min="15"
+                    max="3600"
+                    suffix="s"
+                  />
+                  <UiInput
+                    v-model="s.slskd.download_attempts"
+                    :label="t('settings.slskdAttempts')"
+                    :hint="t('settings.slskdLadderAttemptsHint')"
+                    type="number"
+                    min="1"
+                    max="10"
+                  />
+                </div>
               </SettingRow>
             </SettingGroup>
 
@@ -388,6 +625,15 @@
                 />
               </SettingRow>
               <SettingRow
+                :label="t('settings.matchFolderCase')"
+                :description="t('settings.matchFolderCaseHint')"
+              >
+                <UiSwitch
+                  v-model="s.match_folder_case"
+                  :aria-label="t('settings.matchFolderCase')"
+                />
+              </SettingRow>
+              <SettingRow
                 :label="t('settings.overwrite')"
                 :description="t('settings.overwriteHint')"
               >
@@ -395,6 +641,77 @@
                   v-model="s.overwrite_existing_files"
                   :aria-label="t('settings.overwrite')"
                 />
+              </SettingRow>
+              <SettingRow
+                v-if="s.overwrite_existing_files"
+                :label="t('settings.overwriteKeepBetter')"
+                :description="t('settings.overwriteKeepBetterHint')"
+              >
+                <UiSwitch
+                  v-model="s.overwrite_keep_better"
+                  :aria-label="t('settings.overwriteKeepBetter')"
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.completeAlbums')"
+                :description="t('settings.completeAlbumsHint')"
+              >
+                <UiSwitch
+                  v-model="s.artist_watch_complete_albums"
+                  :aria-label="t('settings.completeAlbums')"
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.artistWatchDeezer')"
+                :description="t('settings.artistWatchDeezerHint')"
+              >
+                <UiSwitch
+                  v-model="s.artist_watch_deezer"
+                  :aria-label="t('settings.artistWatchDeezer')"
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.artistWatchMusicbrainz')"
+                :description="t('settings.artistWatchMusicbrainzHint')"
+              >
+                <UiSwitch
+                  v-model="s.artist_watch_musicbrainz"
+                  :aria-label="t('settings.artistWatchMusicbrainz')"
+                />
+              </SettingRow>
+              <SettingRow
+                v-if="s.artist_watch_musicbrainz"
+                :label="t('settings.artistWatchKinds')"
+                :description="t('settings.artistWatchKindsHint')"
+                stacked
+              >
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    v-for="kind in MUSICBRAINZ_KINDS"
+                    :key="kind"
+                    type="button"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors"
+                    :class="
+                      musicbrainzKinds.includes(kind)
+                        ? 'bg-fg text-bg'
+                        : 'bg-surface-2 text-fg-3 hover:bg-raised'
+                    "
+                    :aria-pressed="musicbrainzKinds.includes(kind)"
+                    @click="
+                      s.artist_watch_musicbrainz_kinds = toggledKinds(
+                        musicbrainzKinds,
+                        kind
+                      )
+                    "
+                  >
+                    <AppIcon
+                      v-if="musicbrainzKinds.includes(kind)"
+                      name="check"
+                      :size="14"
+                    />
+                    {{ t(`artistReleases.kind.${kind}`) }}
+                  </button>
+                </div>
               </SettingRow>
               <SettingRow
                 :label="t('settings.m3u')"
@@ -417,9 +734,18 @@
                   :aria-label="t('settings.playlistCover')"
                 />
               </SettingRow>
+              <!-- Same check as the Doctor's and the Maintenance page's. -->
+              <SettingRow
+                stacked
+                :label="t('covers.settingsLabel')"
+                :description="t('covers.hint')"
+              >
+                <CoverUpgradePanel compact />
+              </SettingRow>
               <!-- Saved once, the first time an artist's page is opened;
                    the artist edit modal can always pick either by hand. -->
               <SettingRow
+                id="artist-photos"
                 :label="t('settings.artistCover')"
                 :description="t('settings.artistCoverHint')"
               >
@@ -439,7 +765,108 @@
               </SettingRow>
             </SettingGroup>
 
+            <!-- Music videos (issue #680, downtify/downloads/music_video.py) -->
+            <SettingGroup :title="t('settings.musicVideosGroup')">
+              <SettingRow
+                :label="t('settings.musicVideos')"
+                :description="t('settings.musicVideosHint')"
+              >
+                <UiSwitch
+                  v-model="s.download_music_videos"
+                  :aria-label="t('settings.musicVideos')"
+                />
+              </SettingRow>
+              <SettingRow
+                v-if="s.download_music_videos"
+                :label="t('settings.musicVideoName')"
+                :description="
+                  t('settings.musicVideoNameHint', {
+                    variables: MUSIC_VIDEO_VARIABLES,
+                  })
+                "
+                stacked
+              >
+                <UiInput
+                  v-model="s.music_video_name"
+                  class="w-full"
+                  mono
+                  :aria-label="t('settings.musicVideoName')"
+                  placeholder="{filename}-video"
+                />
+              </SettingRow>
+              <SettingRow
+                v-if="s.download_music_videos"
+                :label="t('settings.musicVideoFormat')"
+                :description="t('settings.musicVideoFormatHint')"
+              >
+                <UiSegmented
+                  v-model="s.music_video_format"
+                  show-labels
+                  :options="[
+                    { value: 'mp4', label: 'MP4' },
+                    { value: 'mkv', label: 'MKV' },
+                  ]"
+                />
+              </SettingRow>
+              <SettingRow
+                v-if="s.download_music_videos"
+                :label="t('settings.musicVideoQuality')"
+                :description="t('settings.musicVideoQualityHint')"
+              >
+                <UiSelect
+                  v-model="s.music_video_quality"
+                  :options="musicVideoQualityOptions"
+                  :label="t('settings.musicVideoQuality')"
+                />
+              </SettingRow>
+              <!-- These two also steer the lookup for older songs
+                   (Maintenance), so they show with the switch off too. -->
+              <SettingRow
+                :label="t('settings.musicVideoLyric')"
+                :description="t('settings.musicVideoLyricHint')"
+              >
+                <UiSwitch
+                  v-model="s.music_video_lyric_videos"
+                  :aria-label="t('settings.musicVideoLyric')"
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.musicVideoArtists')"
+                :description="t('settings.musicVideoArtistsHint')"
+                stacked
+              >
+                <ArtistPicker
+                  v-model="s.music_video_artists"
+                  :label="t('settings.musicVideoArtists')"
+                />
+              </SettingRow>
+            </SettingGroup>
+
             <SettingGroup :title="t('settings.pacingGroup')">
+              <SettingRow
+                :label="t('downloadPolicy.budget')"
+                :description="t('downloadPolicy.budgetHelp')"
+                stacked
+              >
+                <PresetPicker
+                  :model-value="s.download_retry_budget_minutes"
+                  :presets="[0, 30, 60, 120]"
+                  :min="0"
+                  :max="1440"
+                  unit="min"
+                  :format="
+                    (v) => (v === 0 ? t('settings.unlimited') : `${v} min`)
+                  "
+                  :custom-label="t('settings.custom')"
+                  @update:model-value="
+                    (v) =>
+                      (s.download_retry_budget_minutes = Math.max(
+                        0,
+                        Math.min(1440, Number(v) || 0)
+                      ))
+                  "
+                />
+              </SettingRow>
               <SettingRow
                 :label="t('settings.parallel')"
                 :description="t('settings.parallelHint')"
@@ -455,6 +882,16 @@
                     (v) =>
                       (s.max_parallel_downloads = clampParallelDownloads(v))
                   "
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.maintenanceSlots')"
+                :description="t('settings.maintenanceSlotsHint')"
+              >
+                <UiSelect
+                  v-model="s.maintenance_download_slots"
+                  :options="maintenanceSlotOptions"
+                  :label="t('settings.maintenanceSlots')"
                 />
               </SettingRow>
               <SettingRow
@@ -543,11 +980,15 @@
               <SettingRow
                 v-if="s.download_cover_art"
                 :label="t('settings.coverSize')"
-                :description="t('settings.coverSizeHint')"
+                :description="coverSizeHint"
                 stacked
               >
                 <PresetPicker
                   :model-value="s.cover_resolution"
+                  :floor="coverFloor"
+                  :floor-title="
+                    t('settings.coverSizeRaisedShort', { px: coverFloor })
+                  "
                   :presets="sm.settingsOptions.cover_resolution_presets"
                   :min="sm.settingsOptions.cover_resolution_min"
                   :max="sm.settingsOptions.cover_resolution_max"
@@ -556,6 +997,33 @@
                   @update:model-value="
                     (v) => (s.cover_resolution = clampCoverResolution(v))
                   "
+                />
+              </SettingRow>
+              <SettingRow
+                v-if="s.download_cover_art"
+                :label="t('settings.coverMin')"
+                :description="t('settings.coverMinHint')"
+                stacked
+              >
+                <PresetPicker
+                  :model-value="s.cover_min_resolution || 0"
+                  :presets="sm.settingsOptions.cover_min_resolution_presets"
+                  :min="0"
+                  :max="3000"
+                  unit="px"
+                  :custom-label="t('settings.custom')"
+                  :format="(v) => (v ? String(v) : t('settings.coverMinOff'))"
+                  @update:model-value="(v) => (s.cover_min_resolution = v)"
+                />
+              </SettingRow>
+              <SettingRow
+                v-if="s.download_cover_art"
+                :label="t('settings.coverLargest')"
+                :description="t('settings.coverLargestHint')"
+              >
+                <UiSwitch
+                  v-model="s.cover_largest"
+                  :aria-label="t('settings.coverLargest')"
                 />
               </SettingRow>
             </SettingGroup>
@@ -567,6 +1035,16 @@
                 <UiSwitch
                   v-model="s.download_lyrics"
                   :aria-label="t('settings.lyrics')"
+                />
+              </SettingRow>
+              <SettingRow
+                v-if="s.download_lyrics"
+                :label="t('settings.lyricsSyncedOnly')"
+                :description="t('settings.lyricsSyncedOnlyHint')"
+              >
+                <UiSwitch
+                  v-model="s.lyrics_synced_only"
+                  :aria-label="t('settings.lyricsSyncedOnly')"
                 />
               </SettingRow>
               <SettingRow
@@ -599,6 +1077,38 @@
                 <LyricsOrder
                   v-model="s.lyrics_providers"
                   class="-mx-4 w-full"
+                />
+              </SettingRow>
+            </SettingGroup>
+            <SettingGroup :title="t('settings.idsGroup')">
+              <SettingRow
+                :label="t('settings.isrc')"
+                :description="t('settings.isrcHint')"
+              >
+                <UiSwitch
+                  v-model="s.write_isrc"
+                  :aria-label="t('settings.isrc')"
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.acoustid')"
+                :description="t('settings.acoustidHint')"
+              >
+                <UiSwitch
+                  v-model="s.acoustid_enabled"
+                  :aria-label="t('settings.acoustid')"
+                />
+              </SettingRow>
+              <AcoustidSettings v-if="s.acoustid_enabled" />
+            </SettingGroup>
+            <SettingGroup :title="t('settings.loudnessGroup')">
+              <SettingRow
+                :label="t('settings.replaygain')"
+                :description="t('settings.replaygainHint')"
+              >
+                <UiSwitch
+                  v-model="s.write_replaygain"
+                  :aria-label="t('settings.replaygain')"
                 />
               </SettingRow>
             </SettingGroup>
@@ -675,7 +1185,52 @@
                     :aria-label="t('settings.navidromePublic')"
                   />
                 </SettingRow>
+                <SettingRow
+                  :label="t('settings.navidromeM3uImport')"
+                  :description="t('settings.navidromeM3uImportHint')"
+                >
+                  <UiSwitch
+                    v-model="s.navidrome.m3u_import"
+                    :aria-label="t('settings.navidromeM3uImport')"
+                  />
+                </SettingRow>
+                <SettingRow
+                  :label="t('settings.navidromeScanWhenIdle')"
+                  :description="t('settings.navidromeScanWhenIdleHint')"
+                >
+                  <UiSwitch
+                    v-model="s.navidrome.scan_when_idle"
+                    :aria-label="t('settings.navidromeScanWhenIdle')"
+                  />
+                </SettingRow>
+                <SettingRow
+                  :label="t('settings.discoverNavidromePlays')"
+                  :description="t('settings.discoverNavidromePlaysHint')"
+                >
+                  <UiSwitch
+                    v-model="s.discover_navidrome_plays"
+                    :aria-label="t('settings.discoverNavidromePlays')"
+                  />
+                </SettingRow>
               </template>
+            </SettingGroup>
+            <SettingGroup
+              v-if="s.navidrome.enabled"
+              :title="t('settings.ratingsGroup')"
+            >
+              <SettingRow
+                :label="t('settings.ratingsMoved')"
+                :description="t('settings.ratingsMovedHint')"
+              >
+                <UiButton
+                  variant="ghost"
+                  size="sm"
+                  :to="{ name: 'Maintenance', hash: '#ratings' }"
+                  icon-right="arrow-up-right"
+                >
+                  {{ t('settings.ratingsOpenMaintenance') }}
+                </UiButton>
+              </SettingRow>
             </SettingGroup>
           </template>
 
@@ -701,6 +1256,24 @@
                 />
               </SettingRow>
               <SettingRow
+                :label="t('settings.perUserLibrary')"
+                :description="t('settings.perUserLibraryHint')"
+              >
+                <UiSwitch
+                  v-model="s.per_user_library"
+                  :aria-label="t('settings.perUserLibrary')"
+                />
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.userFolders')"
+                :description="t('settings.userFoldersHint')"
+              >
+                <UiSwitch
+                  v-model="s.user_folders"
+                  :aria-label="t('settings.userFolders')"
+                />
+              </SettingRow>
+              <SettingRow
                 :label="t('settings.reconcile')"
                 :description="t('settings.reconcileHint')"
                 stacked
@@ -720,6 +1293,21 @@
                 >
                   {{ reconcileResult }}
                 </p>
+              </SettingRow>
+            </SettingGroup>
+            <SettingGroup v-if="auth.isAdmin.value" :title="t('doctor.title')">
+              <SettingRow
+                :label="t('settings.doctorMoved')"
+                :description="t('settings.doctorMovedHint')"
+              >
+                <UiButton
+                  variant="ghost"
+                  size="sm"
+                  :to="{ name: 'Maintenance', hash: '#doctor' }"
+                  icon-right="arrow-up-right"
+                >
+                  {{ t('settings.ratingsOpenMaintenance') }}
+                </UiButton>
               </SettingRow>
             </SettingGroup>
             <SettingGroup
@@ -758,6 +1346,10 @@
             <ActivitySettings />
           </template>
 
+          <template v-else-if="section === 'notifications'">
+            <NotificationSettings />
+          </template>
+
           <template v-else-if="section === 'server'">
             <SettingGroup
               :title="t('settings.networkGroup')"
@@ -765,6 +1357,7 @@
             >
               <ServerPortSetting />
             </SettingGroup>
+            <BackupSettings />
           </template>
 
           <template v-else-if="section === 'apps'">
@@ -805,6 +1398,14 @@
             </div>
             <SettingGroup>
               <SettingRow
+                :label="t('whatsNew.reopen')"
+                :description="t('whatsNew.reopenHint')"
+              >
+                <UiButton variant="ghost" icon="sparkle" @click="whatsNew.show">
+                  {{ t('whatsNew.reopen') }}
+                </UiButton>
+              </SettingRow>
+              <SettingRow
                 :label="t('settings.source')"
                 :description="t('settings.sourceHint')"
               >
@@ -823,9 +1424,85 @@
                 <UiButton
                   variant="ghost"
                   icon="arrow-up-right"
-                  href="https://henriquesebastiao.github.io/downtify/"
+                  href="https://downtify.henriquesebastiao.com/"
                 >
                   {{ t('settings.openDocs') }}
+                </UiButton>
+              </SettingRow>
+              <SettingRow
+                v-if="auth.isAdmin.value"
+                :label="t('settings.diagnostics')"
+                :description="t('settings.diagnosticsHint')"
+              >
+                <UiButton
+                  variant="ghost"
+                  icon="download"
+                  :href="API.diagnosticsExportURL()"
+                >
+                  {{ t('settings.diagnosticsDownload') }}
+                </UiButton>
+              </SettingRow>
+            </SettingGroup>
+            <SettingGroup
+              :title="t('settings.supportTitle')"
+              :description="t('settings.supportHint')"
+            >
+              <SettingRow
+                :label="t('settings.supportSponsor')"
+                :description="t('settings.supportSponsorHint')"
+              >
+                <UiButton
+                  icon="heart"
+                  href="https://github.com/sponsors/henriquesebastiao"
+                >
+                  {{ t('settings.supportSponsorButton') }}
+                </UiButton>
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.supportCoffee')"
+                :description="t('settings.supportCoffeeHint')"
+              >
+                <UiButton
+                  icon="coffee"
+                  href="https://www.buymeacoffee.com/henriquesebastiao"
+                >
+                  {{ t('settings.supportCoffeeButton') }}
+                </UiButton>
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.supportStar')"
+                :description="t('settings.supportStarHint')"
+              >
+                <UiButton
+                  variant="ghost"
+                  icon="star"
+                  href="https://github.com/henriquesebastiao/downtify"
+                >
+                  {{ t('settings.supportStarButton') }}
+                </UiButton>
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.supportFeedback')"
+                :description="t('settings.supportFeedbackHint')"
+              >
+                <UiButton
+                  variant="ghost"
+                  icon="message"
+                  href="https://github.com/henriquesebastiao/downtify/issues/new/choose"
+                >
+                  {{ t('settings.supportFeedbackButton') }}
+                </UiButton>
+              </SettingRow>
+              <SettingRow
+                :label="t('settings.supportTranslate')"
+                :description="t('settings.supportTranslateHint')"
+              >
+                <UiButton
+                  variant="ghost"
+                  icon="globe"
+                  href="https://downtify.henriquesebastiao.com/features/internationalization/#contributing-a-translation"
+                >
+                  {{ t('settings.supportTranslateButton') }}
                 </UiButton>
               </SettingRow>
             </SettingGroup>
@@ -872,8 +1549,16 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { onBeforeRouteLeave, useRoute } from 'vue-router'
+import GlobalQueueControl from '/src/components/queue/GlobalQueueControl.vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import SettingsSearch from '/src/components/settings/SettingsSearch.vue'
+import {
+  findSettingTarget,
+  followSettingTarget,
+  jumpState,
+  scrollToAnchor,
+} from '/src/lib/settingsSearch'
 import AppIcon from '/src/components/ui/AppIcon.vue'
 import AppLogo from '/src/components/ui/AppLogo.vue'
 import UiBadge from '/src/components/ui/UiBadge.vue'
@@ -881,26 +1566,35 @@ import UiButton from '/src/components/ui/UiButton.vue'
 import UiInput from '/src/components/ui/UiInput.vue'
 import UiSegmented from '/src/components/ui/UiSegmented.vue'
 import UiSelect from '/src/components/ui/UiSelect.vue'
-import UiSkeleton from '/src/components/ui/UiSkeleton.vue'
+import UiPanelSkeleton from '/src/components/ui/UiPanelSkeleton.vue'
 import UiSwitch from '/src/components/ui/UiSwitch.vue'
 import ExperimentalBadge from '/src/components/ui/ExperimentalBadge.vue'
 import PageHeader from '/src/components/library/PageHeader.vue'
 import CookiesCard from '/src/components/settings/CookiesCard.vue'
+import YtdlpCard from '/src/components/settings/YtdlpCard.vue'
+import AcoustidSettings from '/src/components/settings/AcoustidSettings.vue'
+import ArtistPicker from '/src/components/settings/ArtistPicker.vue'
+import FormatPicker from '/src/components/settings/FormatPicker.vue'
+import { downloadsFormat } from '/src/lib/audioFormats'
 import ConnectionTest from '/src/components/settings/ConnectionTest.vue'
-import ExternalLibrarySettings from '/src/components/settings/ExternalLibrarySettings.vue'
 import PathSuggestInput from '/src/components/settings/PathSuggestInput.vue'
 import PresetPicker from '/src/components/settings/PresetPicker.vue'
 import AccountSettings from '/src/components/settings/AccountSettings.vue'
-import ActivitySettings from '/src/components/settings/ActivitySettings.vue'
-import AppsSettings from '/src/components/settings/AppsSettings.vue'
+import NormalizationSettings from '/src/components/settings/NormalizationSettings.vue'
+import RadioSettings from '/src/components/settings/RadioSettings.vue'
+import NavidromeRatings from '/src/components/settings/NavidromeRatings.vue'
 import ServerPortSetting from '/src/components/settings/ServerPortSetting.vue'
-import HiddenLibrarySettings from '/src/components/settings/HiddenLibrarySettings.vue'
-import UsersSettings from '/src/components/settings/UsersSettings.vue'
+import { lazyComponent } from '/src/components/ui/lazy'
 import SettingGroup from '/src/components/settings/SettingGroup.vue'
+import CoverUpgradePanel from '/src/components/covers/CoverUpgradePanel.vue'
 import SettingRow from '/src/components/settings/SettingRow.vue'
+import SlskdQualityLadder from '/src/components/settings/SlskdQualityLadder.vue'
+import YoutubeQualityInfo from '/src/components/settings/YoutubeQualityInfo.vue'
 import SourceOrder from '/src/components/settings/SourceOrder.vue'
+import { onlyOwnServers as onlyOwnServersEnabled } from '/src/lib/providerOrder'
 import LyricsOrder from '/src/components/settings/LyricsOrder.vue'
 import API from '/src/model/api'
+import { MUSICBRAINZ_KINDS, toggledKinds } from '/src/lib/artistReleases'
 import {
   clampCoverResolution,
   clampDownloadDelaySeconds,
@@ -917,21 +1611,102 @@ import { usePlayerPrefs } from '/src/model/playerPrefs'
 import { useTheme } from '/src/model/theme'
 import { useUi } from '/src/model/ui'
 import { useUpdateCheck } from '/src/model/updateCheck'
+import { useWhatsNew } from '/src/model/whatsNew'
 import { useI18n } from '/src/i18n'
+
+// Sections only some visits open: loaded when shown, a skeleton meanwhile.
+const ExternalLibrarySettings = lazyComponent(
+  () => import('/src/components/settings/ExternalLibrarySettings.vue')
+)
+const ActivitySettings = lazyComponent(
+  () => import('/src/components/settings/ActivitySettings.vue')
+)
+const AppsSettings = lazyComponent(
+  () => import('/src/components/settings/AppsSettings.vue')
+)
+const BackupSettings = lazyComponent(
+  () => import('/src/components/settings/BackupSettings.vue')
+)
+const NotificationSettings = lazyComponent(
+  () => import('/src/components/settings/NotificationSettings.vue')
+)
+const HiddenLibrarySettings = lazyComponent(
+  () => import('/src/components/settings/HiddenLibrarySettings.vue')
+)
+const UsersSettings = lazyComponent(
+  () => import('/src/components/settings/UsersSettings.vue')
+)
 
 const { t, locale, setLocale, locales } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const sm = useSettingsManager()
 const auth = useAuth()
 const account = useAccount()
 const theme = useTheme()
-const { showLyrics } = usePlayerPrefs()
+const { showLyrics, playVideos } = usePlayerPrefs()
+// What a music video's file name may use (downtify/downloads/music_video.py).
+const MUSIC_VIDEO_VARIABLES = [
+  'filename',
+  'title',
+  'artist',
+  'album',
+  'track_number',
+]
+  .map((name) => `{${name}}`)
+  .join(' ')
 const ui = useUi()
 const player = usePlayer()
 const update = useUpdateCheck().status
+const whatsNew = useWhatsNew()
 
 const hasTrack = computed(() => !!player.currentTrack.value)
 const s = sm.settings
+// The Downloads format can't be one to avoid (the server drops it too).
+const lockedAvoidFormats = computed(() => {
+  const own = downloadsFormat(s.value.format)
+  return own ? [own] : []
+})
+// Artist Watch's default MusicBrainz kinds (a watch can pick its own).
+const musicbrainzKinds = computed(() =>
+  Array.isArray(s.value.artist_watch_musicbrainz_kinds)
+    ? s.value.artist_watch_musicbrainz_kinds
+    : []
+)
+// The minimum cover size raises the first cover request too (capped at
+// the largest cover size), so cover sizes below it make no difference.
+const coverFloor = computed(() =>
+  Math.min(
+    s.value.cover_min_resolution || 0,
+    sm.settingsOptions.cover_resolution_max || 1200
+  )
+)
+const coverSizeHint = computed(() =>
+  coverFloor.value > (s.value.cover_resolution || 0)
+    ? `${t('settings.coverSizeHint')} ${t('settings.coverSizeRaised', { px: coverFloor.value })}`
+    : t('settings.coverSizeHint')
+)
+// "Slots for maintenance": off (they share Parallel downloads), or 1-8
+// slots of their own.
+const maintenanceSlotOptions = computed(() => [
+  { value: 0, label: t('settings.maintenanceSlotsOff') },
+  ...Array.from({ length: 8 }, (_, i) => ({
+    value: i + 1,
+    label: String(i + 1),
+  })),
+])
+// "Video quality": how tall a music video may be saved.
+const musicVideoQualityOptions = computed(() => [
+  { value: '720', label: '720p' },
+  { value: '1080', label: '1080p' },
+  { value: '1440', label: '1440p' },
+  { value: '2160', label: '4K' },
+  { value: 'best', label: t('settings.musicVideoQualityBest') },
+])
+// slskd / Deemix alone: a song they don't have fails (issue #471).
+const onlyOwnServers = computed(() =>
+  onlyOwnServersEnabled(s.value.audio_providers)
+)
 const version = localStorage.getItem('version')
 
 // Normal users see General, Apps and About; the rest is the server's,
@@ -970,6 +1745,12 @@ const sections = computed(() =>
         admin: true,
       },
       {
+        id: 'notifications',
+        icon: 'bell',
+        label: t('settings.notifications'),
+        admin: true,
+      },
+      {
         id: 'server',
         icon: 'hard-drive',
         label: t('settings.server'),
@@ -995,6 +1776,51 @@ const section = computed(() => {
     : 'general'
 })
 
+// Search box: opens the section, then scrolls to the setting and lights it
+// up for a moment. The section's contents swap in with a short animation
+// and some load their data first, so it looks for a little while.
+const jumps = jumpState()
+
+async function goToSetting(item) {
+  const current = jumps.start()
+  if (item.section !== section.value) {
+    await router.replace({
+      name: 'Settings',
+      params: { section: item.section },
+    })
+  }
+  if (item.kind === 'section') {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    return
+  }
+  const texts = [item.text, item.group ? item.where.split(' › ').pop() : '']
+  await followSettingTarget(
+    () =>
+      findSettingTarget(
+        document.querySelector(`[data-settings-section="${item.section}"]`),
+        texts
+      ),
+    current
+  )
+}
+
+// A link to one setting (#artist-photos, from Maintenance → Artist
+// pictures): scroll to it and light it up like a search result, once its
+// section has loaded. Only on Settings: the page stays mounted while it
+// fades out, and the next page's hash (#doctor) is not a setting.
+function goToAnchor(hash) {
+  const id = String(hash || '').replace(/^#/, '')
+  if (!id || jumps.leaving || route.name !== 'Settings') return
+  const current = jumps.start()
+  scrollToAnchor(
+    id,
+    () => !jumps.leaving && current() && route.name === 'Settings'
+  )
+}
+onMounted(() => goToAnchor(route.hash))
+watch(() => route.hash, goToAnchor)
+onBeforeUnmount(() => jumps.leave())
+
 function needsValue(value) {
   return String(value ?? '').trim() ? '' : t('settings.required')
 }
@@ -1019,6 +1845,10 @@ function addToken(token) {
 
 const templatePreview = computed(() => {
   const template = String(s.value.output || sm.settingsOptions.output)
+  const previewTemplate =
+    s.value.format === 'original'
+      ? template.replace('.{output-ext}', '')
+      : template
   const values = {
     '{artists}': 'Kenji Aoki, Mira Kovač',
     '{artist}': 'Kenji Aoki',
@@ -1030,7 +1860,7 @@ const templatePreview = computed(() => {
   }
   return Object.entries(values).reduce(
     (text, [token, value]) => text.split(token).join(value),
-    template
+    previewTemplate
   )
 })
 

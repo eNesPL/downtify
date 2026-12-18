@@ -6,6 +6,8 @@ icon: lucide/sliders-horizontal
 
 Kenar çubuğundan **Ayarlar**’ı açın (telefonda: **Daha fazla → Ayarlar**). Sayfa bölümlere ayrılmıştır — Genel, Ses kaynakları, İndirmeler ve dosyalar, Etiketler ve sözler, Navidrome, Kitaplık ve Hakkında. Değişiklikler, altta beliren çubukta **Değişiklikleri kaydet**’e basana kadar bekletilir; kaydedilmemiş değişiklikler varken sayfadan ayrılmak önce sorar. Ayarlar diske kaydedilir ve kapsayıcı yeniden başlatmalarından etkilenmez.
 
+Bir ayarı bulmak için sayfanın üstündeki **Ayarlarda ara** kutusuna adından — ya da ne yaptığından — birkaç kelime yazın; örneğin *kapak*, *Discord* veya *tanılama*. Sonuçlarda ayarlar, **Tanılamayı dışa aktar** gibi düğmeler ve bütün bölümler, her biri bulunduğu bölümle birlikte listelenir. Birini seçin (ya da ilki için **Enter**’a basın); sayfa o bölümü açar, oraya kayar ve kısa bir süre vurgular. Yalnızca açabildiğiniz bölümlerde aranır.
+
 ## Biçim
 
 | Biçim | Uzantı | Notlar |
@@ -15,6 +17,7 @@ Kenar çubuğundan **Ayarlar**’ı açın (telefonda: **Daha fazla → Ayarlar*
 | M4A | `.m4a` | MPEG-4 kapsayıcısında AAC. Apple cihazları için iyi. |
 | OGG | `.ogg` | Ogg Vorbis. Açık biçim, iyi kalite/boyut oranı. |
 | OPUS | `.opus` | Düşük bit hızlarında en iyi sıkıştırma. |
+| Orijinal | varies | Yeniden kodlamadan kullanılabilen en iyi ses akışını korur. Dosya uzantısı kaynağa bağlıdır (ör. `.opus` veya `.m4a`). |
 
 ## Bit hızı
 
@@ -33,6 +36,29 @@ Kayıplı biçimler (MP3, M4A, OGG, OPUS) için kullanılabilir. FLAC bu ayarı 
 YouTube’un sesi en fazla yaklaşık **128–160 kbps**’e (AAC veya Opus) çıkar ve Downtify her zaman mevcut en iyi akışı indirir. Bunu 256 veya 320 kbps ile kodlamak, o kaynağı sadakatle koruyan daha büyük dosyalar verir ama kaynağın hiç sahip olmadığı ayrıntıyı geri getiremez. Dosya boyutu sizin için daha önemliyse daha düşük bir bit hızı seçin.
 :::
 
+## YouTube kalitesi ve orijinali saklamak
+
+YouTube’un size gerçekte ne verdiği ve orijinali saklamanın ne anlama geldiği:
+
+- **YouTube ne indiriyor.** Ücretsiz bir hesapla (çerezli ya da çerezsiz) yaklaşık 130–160 kbps Opus veya 128 kbps AAC. YouTube hiçbir zaman MP3 sunmaz. Premium AAC 256 ekler.
+- **Downtify onu “MP3 320”ye dönüştürdükten sonra.** Dosya 320 diyor ama yine de geldiği Opus gibi (slskd bantlarında yaklaşık Mid veya Low) ya da biraz daha kötü ses veriyor; çünkü kayıplı bir biçimi başka bir kayıplı biçime çevirmek biraz daha kayıp yaratır. Dosya orijinalden yaklaşık 2,5 kat büyük (4 dakikalık bir şarkı: Opus olarak yaklaşık 3,9 MB, MP3 320 olarak yaklaşık 9,6 MB).
+- **Sonuç.** YouTube indirmeleri için daha yüksek bir MP3 bit hızı seçmek dosyaları daha büyük yapar, daha iyi değil.
+- **Bunun yerine orijinali (Opus) saklamak.** Kullandığınız her uygulamanın, oynatıcının ve hoparlörün Opus çalabildiğinden emin olun. Sonos hoparlörler Opus dosyalarını hiç çalamaz. Navidrome ve oynatıcı uygulamaları yayın sırasında anında dönüştürebilir, ancak bu bir kayıplı dönüştürme daha demektir ve oynatma aksamalarına yol açabilir.
+
+**YouTube’un orijinal sesini sakla** (Ayarlar → İndirmeler ve dosyalar → Ses, varsayılan olarak kapalı) bunu açar: YouTube şarkıları kendi Opus’unu (Opus [Kaçınılacak biçimler](#formats-to-avoid) içindeyse M4A) dönüştürmeden saklar. Yukarıdaki **Biçim** o zaman yalnızca diğer kaynaklar için geçerli olur, **Bit hızı** ise YouTube şarkıları için geçerli değildir.
+
+Orijinali saklamayı açıp (veya **Biçim**’i değiştirip) sonra **Dosya varsa yeniden indir** açık ve **Yalnızca eşit veya daha iyi sesle değiştir** kapalıyken yeniden indirmek `Song.mp3` dosyasını `Song.opus` yanında bırakabilir. Bkz. [Farklı bir biçim eski dosyayı geride bırakır](#overwrite-existing-files).
+
+## Kaçınılacak biçimler
+
+İndirmeler, kaynak ne olursa olsun, bu biçimlerdeki bir dosyayı kütüphaneye asla getirmez. slskd, kendi [kalite merdiveni](slskd-navidrome.md#the-quality-ladder) ne derse desin, seçerken bu dosyaları dışarıda bırakır; yine de böyle bir dosya veren kaynak (Deemix ya da slskd’de zaten olan bir dosya) hiçbir şey bulamamış sayılır ve sıradaki kaynak denenir. YouTube ve SoundCloud indirmeleri yukarıdaki **Biçim**e dönüştürülür, bu yüzden asla böyle dosya çıkarmaz. İndirme biçiminin kendisinden kaçınılamaz. Kütüphanede zaten olan dosyalar, Doctor’daki **Dönüştürülecek biçimler** ile dönüştürülür. İstisna **YouTube’un orijinal sesini sakla** seçeneğidir: açıkken YouTube şarkıları dönüştürülmez, ancak kaçınılacak bir biçimi asla saklamaz.
+
+## İndirilen sesi denetle
+
+**Ayarlar → İndirmeler ve dosyalar → İndirilen sesi denetle** (varsayılan olarak açık), YouTube veya SoundCloud’dan indirilen her şarkının kodunu, indirmenin hemen ardından ve yukarıdaki **Biçim**e dönüştürülmeden önce bir kez çözer; böylece denetim her biçimle çalışır. Gerçekten çözülebilen uzunluğu, dosya başlığının bildirdiği uzunlukla ve YouTube’un (ya da SoundCloud’un) video için verdiği uzunlukla karşılaştırır. YouTube ara sıra bozuk bir akış verir; çoğunlukla Premium Opus biçimi (774; çerezlerin bir YouTube Premium hesabına aitse yt-dlp bunu seçer): başlık 59 dakika der ama yalnızca iki buçuk dakikanın kodu çözülür ya da kod çözme binlerce hataya takılır. Böyle bir akış olduğu gibi dönüştürülse, temiz görünen ama kesik ya da takılan bir dosya çıkardı. Bunun yerine silinir ve aynı videonun bir sonraki en iyi biçimi indirilir, en fazla üç kez daha; bu sırada kuyruk *Checking audio* gösterir. Her biçim bozuk gelirse indirme bunu söyleyen bir mesajla başarısız olur ve hiçbir şey saklanmaz.
+
+Bir indirme, başlığının ya da videonun uzunluğunun söylediğinden 3 saniyeden ya da %10’dan (hangisi fazlaysa) daha kısa çözülürse veya kod çözme 50 ya da daha fazla hata bildirirse bozuk sayılır; temiz bir indirme hiç hata bildirmez. Denetim şarkı başına biraz zaman ekler. ffmpeg denetimi yapamazsa dosya korunur ve nedeni günlüğe yazılır. **Sesi değiştir** de aynı denetimden geçer; slskd ve Deemix dosyalarının kodu çözülmez. Her indirmeyi geldiği gibi tutmak için ayarı kapat.
+
 ## Çıktı dosya adı şablonu
 
 Varsayılan dosya adı şablonu şudur:
@@ -48,7 +74,8 @@ Kullanılabilir belirteçler:
 | Belirteç | Açıklama |
 |-------|-------------|
 | `{title}` | Parça başlığı |
-| `{artists}` | Virgülle ayrılmış sanatçı adları |
+| `{artists}` | Katkıda bulunan tüm sanatçılar, virgülle ayrılmış (örn. `Christina Aguilera, Lil' Kim, Mýa, P!nk`) |
+| `{artist}` | Yalnızca ilk sanatçı (örn. `Christina Aguilera`). `Earth, Wind & Fire` gibi virgül içeren bir ad bölünmez. |
 | `{album}` | Albüm adı |
 | `{tracknumber}` | Parçanın albümündeki sırası, 2 haneye sıfırla tamamlanmış (örn. `01`, `12`). Kaynakta parça numarası yoksa boştur (örn. serbest metin/YouTube arama sonucu). |
 | `{year}` | Yayın yılı (örn. `2025`). Kaynakta yayın tarihi yoksa boştur (örn. serbest metin/YouTube arama sonucu). |
@@ -56,11 +83,17 @@ Kullanılabilir belirteçler:
 Şablon, alt klasörler oluşturmak için `/` da içerebilir. Örneğin bir kitaplığı `Sanatçı/Albüm (2025)/01 - Başlık.mp3` olarak düzenlemek için — her albüm yayın yılıyla birlikte kendi klasörüne düştüğünden, tam bir diskografi indirirken işe yarar:
 
 ```
-{artists}/{album} ({year})/{tracknumber} - {title}
+{artist}/{album} ({year})/{tracknumber} - {title}
 ```
 
+Klasörde `{artists}` yerine `{artist}` kullanın: `{artists}` ile konuk sanatçılı bir şarkı, ilk sanatçının klasörüne gitmek yerine kendine ait bir klasör alır (`Christina Aguilera, Lil' Kim, Mýa, P!nk/`).
+
 ::: info
-Bu, aşağıdaki **Sanatçıya göre düzenle** / **Albüme göre düzenle** anahtarlarından bağımsızdır — onlar çalma listesi/albüm indirmelerini tüm kitaplığınızda paylaşılan sanatçı veya albüm klasörlerine yönlendirir. `{tracknumber}` ve `{year}`, yukarıdaki gibi bir şablonun aynı düzeni o anahtarları açmadan, parça parça elle kurmasına olanak tanır.
+Bu, **Sanatçıya göre düzenle** / **Albüme göre düzenle** anahtarlarından bağımsızdır — onlar çalma listesi/albüm indirmelerini tüm kitaplığınızda paylaşılan sanatçı veya albüm klasörlerine yönlendirir (bkz. [Dosya düzeni](file-organization.md)). `{tracknumber}` ve `{year}`, yukarıdaki gibi bir şablonun aynı düzeni o anahtarları açmadan, parça parça elle kurmasına olanak tanır.
+:::
+
+::: tip Derlemeler
+Şablon, çok sanatçılı bir derlemedeki parçaya da diğerleri gibi uygulanır: `{artist}` parçanın kendi ilk sanatçısıdır, asla "Various Artists" değildir. Bkz. [Birden çok sanatçı ve derlemeler](file-organization.md#several-artists-and-compilations).
 :::
 
 ## Eşzamanlı indirmeler
@@ -74,7 +107,18 @@ Aynı anda kaç şarkının indirileceğini belirler. Bir hazır değer (1, 2, 3
 | **8** | Büyük çalma listeleri için daha hızlı |
 | **30’a kadar** | Çok hızlı bağlantılar için en iyisi; daha çok CPU ve bant genişliği kullanır, YouTube’un sizi hız sınırına takma olasılığını artırır. |
 
-Sınır her toplu indirmeye — çalma listesi/albüm indirmeleri, toplu kuyruk uç noktası ve CSV [kitaplık içe aktarmaları](library-import.md) — ve **[Mevcut müzik klasörleri](external-library.md)** eşitleme aramalarına (sözler, kapaklar, tür) uygulanır. Yeni parçaları tek tek indiren Çalma Listesi İzleyici taramalarına **uygulanmaz**. Bu değeri Ayarlar’da değiştirmek yeniden başlatmadan hemen etkili olur; sunucu `1–30` dışındaki her değeri bu aralığa çeker.
+Sınır her toplu indirmeye — çalma listesi/albüm indirmeleri, toplu kuyruk uç noktası ve CSV [kitaplık içe aktarmaları](library-import.md) — ve **[Mevcut müzik klasörleri](external-library.md)** eşitleme aramalarına (sözler, kapaklar, tür) uygulanır. [Çalma Listesi İzleyici](playlist-monitor.md) kontrollerine de uygulanır: bir izlemenin indirmeleri de diğerleri gibi boş bir yer bekler ve o sırada kuyrukta bekliyor olarak görünür; böylece çok sayıda izlemeyi aynı anda eklemek, **Şimdi kontrol et** veya **Eksiklerin hepsini indir** asla bu sınırdan fazla indirme başlatmaz. Bu değeri Ayarlar’da değiştirmek yeniden başlatmadan hemen etkili olur; sunucu `1–30` dışındaki her değeri bu aralığa çeker.
+
+## Bakım için yuvalar
+
+Yalnızca bakım işlerinin kullandığı indirme yuvaları: [düşük bit hızı raporundan](low-bitrate-report.md) şarkı değiştirme ve [YouTube indirmelerini yükseltme](youtube-upgrade.md). Kitaplıktaki **Sesi değiştir** elle yapılan bir düzeltmedir, bu yüzden normal yuvaları kullanmaya devam eder. Varsayılan **Kapalı (ortak)** ya da **1–8** arasında seç.
+
+- **Kapalı**: bu işler, eskisi gibi, **Eşzamanlı indirmeler** yuvalarını diğer tüm indirmelerle paylaşır.
+- **1–8**: **Eşzamanlı indirmeler**e ek olarak o kadar kendi yuvasını alır. Normal indirmeler bunları asla kullanmaz, bakım işleri de normal yuvaları asla kullanmaz; böylece uzun bir yükseltme indirmelerini beklemez, indirmelerin de onu asla beklemez. 8 eşzamanlı indirme ve 2 bakım yuvasıyla aynı anda en fazla 10 şarkı iner.
+
+**YouTube indirmelerini yükselt** o zaman yuva sayısı kadar şarkı üzerinde aynı anda çalışır ve kendi indirmelerinin bitmesini artık beklemez (duraklatılmış bir indirme kuyruğu onu yine durdurur). Bu işlerin slskd aramaları ve aktarımları aynı yuvaları kullanır. [Bakım](maintenance.md) sayfasındaki önerilen konteyner sınırı bu yuvaları indirme olarak sayar. Değişiklik yeniden başlatmadan geçerli olur.
+
+[Odak modu](maintenance.md#focus-mode) açıkken bu işler ve **Sesi değiştir** tüm yuvaları birlikte kullanır.
 
 ## İndirmeler arası bekleme
 
@@ -103,20 +147,17 @@ Bu `cover.jpg`, albüm klasöründeki tüm parçalarca paylaşılır. Kitaplık 
 
 ## Kapak çözünürlüğü
 
-Yalnızca **Kapakları indir** (yukarıda) açıkken geçerlidir. Downtify’ın **YouTube Music** veya **Deezer** kaynaklı gömülü kapak için istediği hedef boyutu (piksel cinsinden genişlik ve yükseklik) belirler. Bir hazır değer (300, 600, 800, 1000, 1200) seçin ya da kaydırıcıyı **300 ile 1200** arasında herhangi bir yere sürükleyin; geçerli değer piksel olarak yanında gösterilir. Varsayılan 600’dür.
+Yalnızca **Kapakları indir** (yukarıda) açıkken geçerlidir. **Kapak boyutu**, her indirmenin gömülü kapağının hedeflediği boyuttur (piksel cinsinden genişlik ve yükseklik). Bir hazır değer (600, 1000, 1200, 1400, 2000) seçin ya da **300 ile 3000** arasında bir değer yazın. Varsayılan 1200’dür.
 
-Kitaplığınızı Plex gibi, kapakları Downtify’ın varsayılan olarak gömdüğünden daha yüksek çözünürlükte gösteren bir medya sunucusuna beslerken kullanışlıdır.
+Parçanın kendi kaynağının sunduğu kapak daha küçükse — Spotify’ın en büyüğü 640 px, Deezer’ınki 1000 px — Downtify aynı şarkının kapağını Spotify, iTunes, YouTube Music ve Deezer’dan aynı anda, her birinden bu boyutta ister ve en büyüğünü gömer. Bir kapak yalnızca sanatçı ve başlık parçayla eşleşiyorsa sayılır; böylece başka bir şarkının kapağı asla kullanılmaz.
 
-İki kaynak ayarı farklı uygular, çünkü yalnızca biri gerçekten istek üzerine yeniden boyutlandırılabilir:
+Kapaklar asla büyütülmez. iTunes ve YouTube Music özgün görsellerini istenen boyuta küçültür, özgün görsel daha küçükse onu olduğu gibi gönderir — yayınların çoğu orada 1400 px veya daha büyüktür. Deezer yalnızca dört sabit boyut sunar (56, 250, 500 ve 1000 px); boyuta ulaşan en küçüğü kullanılır. Hiçbir kaynak boyuta ulaşmazsa bulunan en büyük kapak gömülür ve günlük bunu belirtir.
 
-- **YouTube Music** küçük resimleri URL’leri düzenlenerek yeniden boyutlandırılabilir — gerçek CDN’de doğrulandı, yüksek hazır değerler çoğu albüm kapağı için (yalnızca büyütme değil) gerçekten daha fazla ayrıntı döndürür, kaynak görüntünün kendi çözünürlüğüne kadar.
-- **Deezer**, herhangi bir parça, albüm, sanatçı veya çalma listesi kapağı için yalnızca dört sabit boyut sunar (56, 250, 500 ve 1000 px) — istenebilecek ara boyut yoktur. Downtify, bu dördünün yapılandırılan değerden en az o kadar büyük olan en küçüğünü seçer (300 px istemek 500 px olanı getirir, çünkü tam 300 px boyutu yoktur); 1000 px’ten fazlasını istemek de Deezer’ın en büyüğü olan 1000 px’i getirir.
+**En küçük kapak boyutu** (varsayılan olarak kapalı) bu hedefi yükseltir: kapağın iki değerden büyüğüne ulaşması gerekir ve en küçük değerin altındaki **Kapak boyutu** düğmeleri gri görünür.
 
-::: info Spotify kaynaklı kapaklar etkilenmez
-Downtify, Spotify’ın herkese açık embed API’sinin Spotify tarafından çözülen parçalar/albümler/çalma listeleri için sunduğu **en büyük** kapağı zaten gömer — istenebilecek daha büyük boyut yok. Bu ayar yalnızca YouTube Music (serbest metin araması, YouTube URL’leri ve sesin kendisi için YouTube Music ile yeniden eşleştirilen her Spotify parçası) veya Deezer (yapıştırılmış bir Deezer bağlantısı ya da [Listeler](charts.md)’den bir parça) üzerinden çözülen parçalar için tavanı yükseltir.
-:::
+Kitaplığınızda zaten olan kapakları bu boyuta getirmek için kapak kategorisiyle **Kitaplığı iyileştir**’i çalıştırın; varsayılan olarak 1200 px’in altındaki kapakları yükseltir.
 
-Bu değeri Ayarlar’da değiştirmek, o an açık olan arama sayfası dahil hemen etkili olur — diskte zaten bulunan hiçbir şeyi yeniden indirmeyi gerektirmez.
+Bu değeri Ayarlar’da değiştirmek hemen etkili olur — diskte zaten olan hiçbir şeyi yeniden indirmek gerekmez.
 
 ## Var olan dosyaların üzerine yaz
 
@@ -200,3 +241,6 @@ Downtify, biçimden bağımsız olarak indirilen her dosyaya aşağıdaki etiket
 | Yıl | Spotify embed (parça düzeyinde getirme) |
 | Albüm kapağı | Spotify tarafından çözülen parçalar için Spotify embed (parça düzeyinde kapak); aksi halde YouTube Music küçük resmi veya Deezer kapağı. İsteğe bağlı — bkz. [Kapakları indir](#download-cover-art) ve [Kapak çözünürlüğü](#cover-art-resolution) |
 | Söz | lrclib (etkinse) |
+| ISRC | Deezer, yalnızca kesin olduğunda. İsteğe bağlı — **ISRC kodlarını yaz** (aşağıya bakın) |
+
+**ISRC**, bir plak şirketinin tek bir kayda verdiği koddur; örneğin `USCM51600061`. **Ayarlar → Etiketler ve sözler → ISRC kodlarını yaz** açıkken (varsayılan), her yeni indirme Deezer’da aranır: Deezer’dan bir indirme kendi parçasının kodunu alır; diğer her indirme sanatçı, başlık ve süreye göre aranır ve kod yalnızca tüm eşleşmeler aynı olduğunda yazılır. Deezer’ın kesin olarak bulamadığı bir şarkıya yanlış kod yerine hiç kod yazılmaz. Sanatçı İzleme ve kopya denetimi şarkıları önce bu koda göre karşılaştırır; böylece iki katalog aynı kaydı farklı adlandırsa da tanınır. Kitaplığınızdaki mevcut dosyalar değişmez ve Navidrome şarkıları ISRC ile tanımlamadığı için kodu yazmak orada hiçbir şeyi değiştirmez.

@@ -12,10 +12,12 @@ import {
   groupArtists,
   normalizeTrack,
   indexTracksBySong,
+  songAlbumKey,
   songKey,
   splitPlaylists,
 } from '/src/lib/library'
 import { coverURL } from '/src/lib/paths'
+import { sanitizePlaylistName } from '/src/lib/playlistName'
 import { usePlayer } from '/src/model/player'
 import { useI18n } from '/src/i18n'
 
@@ -24,6 +26,9 @@ const albumsIndex = shallowRef([])
 const artistsIndex = shallowRef([])
 const rawPlaylists = shallowRef([])
 const batches = shallowRef([])
+// Playlists whose songs were fetched (`?playlist=`): their length is
+// known even when a file of theirs left the library.
+const loadedPlaylists = shallowRef(new Set())
 const loading = ref(false)
 const loaded = ref(false)
 const tracksComplete = ref(false)
@@ -37,6 +42,10 @@ const summary = shallowRef({
   size: 0,
   recentAlbums: [],
 })
+
+// The files last dropped from the library (deleted), for pages that keep
+// their own list of tracks (a watch's songs) to drop them too.
+const forgotten = shallowRef([])
 
 const tracksByFile = computed(
   () => new Map(tracks.value.map((track) => [track.file, track]))
@@ -58,9 +67,11 @@ const artists = computed(() => {
 })
 const { t } = useI18n()
 const playlists = computed(() =>
-  buildPlaylists(rawPlaylists.value, tracksByFile.value, batches.value).map(
-    (playlist) =>
-      playlist.liked ? { ...playlist, title: t('likes.playlist') } : playlist
+  buildPlaylists(rawPlaylists.value, tracksByFile.value, batches.value, {
+    tracksComplete: tracksComplete.value,
+    loadedPlaylists: loadedPlaylists.value,
+  }).map((playlist) =>
+    playlist.liked ? { ...playlist, title: t('likes.playlist') } : playlist
   )
 )
 const playlistSections = computed(() => splitPlaylists(playlists.value))
@@ -93,6 +104,14 @@ const songKeys = computed(
   () => new Set(tracks.value.map((track) => songKey(track.artist, track.title)))
 )
 const tracksBySong = computed(() => indexTracksBySong(tracks.value))
+const songAlbumKeys = computed(
+  () =>
+    new Set(
+      tracks.value.map((track) =>
+        songAlbumKey(track.artist, track.title, track.album)
+      )
+    )
+)
 
 let pending = null
 let pendingTracks = null
@@ -195,9 +214,13 @@ async function load({ force = false } = {}) {
       // server checks every tracked Spotify track to build them: the page
       // shows first and the badges fill in when they arrive.
       refreshBatches()
-      if (tracksComplete.value) await ensureTracks({ force: true })
-      if (albumsComplete.value) await ensureAlbums({ force: true })
-      if (artistsComplete.value) await ensureArtists({ force: true })
+      // Only a forced reload has anything new to fetch: on a first load a
+      // list already here was requested by the page moments ago.
+      if (force) {
+        if (tracksComplete.value) await ensureTracks({ force: true })
+        if (albumsComplete.value) await ensureAlbums({ force: true })
+        if (artistsComplete.value) await ensureArtists({ force: true })
+      }
     } catch (err) {
       error.value = err?.message || 'failed'
     } finally {
@@ -291,6 +314,9 @@ async function loadPlaylistTracks(name) {
   if (!text) return
   const res = await API.listTracks({ playlist: text })
   mergeTrackRows(res.data)
+  if (!loadedPlaylists.value.has(text)) {
+    loadedPlaylists.value = new Set([...loadedPlaylists.value, text])
+  }
   usePlayer().refreshTracks(tracksByFile.value)
 }
 
@@ -342,6 +368,7 @@ async function refreshPlaylists() {
 let playlistsTimer = null
 
 API.onMessage((data) => {
+  if (data?.type === 'library_changed') refreshSoon()
   if (data?.status === 'done') refreshSoon()
   if (data?.type === 'playlists_changed') {
     clearTimeout(playlistsTimer)
@@ -351,6 +378,7 @@ API.onMessage((data) => {
 
 function forget(files) {
   const gone = new Set(files)
+  if (gone.size) forgotten.value = [...gone]
   tracks.value = tracks.value.filter((track) => !gone.has(track.file))
   rawPlaylists.value = rawPlaylists.value.map((playlist) => ({
     ...playlist,
@@ -407,7 +435,9 @@ async function deletePlaylist(playlist) {
     (item) => item.name !== playlist.name
   )
   batches.value = batches.value.filter(
-    (item) => item.playlist_name !== playlist.name
+    (item) =>
+      item !== playlist.batch &&
+      sanitizePlaylistName(item.playlist_name) !== playlist.name
   )
   await load({ force: true })
   return res.data
@@ -438,12 +468,41 @@ function findArtist(name) {
   return artists.value.find((artist) => artist.key === key) || live || null
 }
 
+// Who has a Library page (see groupArtists): the artists index, plus the
+// artists of the tracks loaded so far (a new download the index hasn't
+// caught up with). One set for every row that asks.
+const artistPageKeys = computed(() => {
+  const keys = new Set(artists.value.map((artist) => artist.key))
+  if (!tracksComplete.value) {
+    for (const artist of groupArtists(tracks.value)) keys.add(artist.key)
+  }
+  return keys
+})
+
+function hasArtistPage(name) {
+  return artistPageKeys.value.has(artistKey(name))
+}
+
+/**
+ * The playlist listed as *name*, or else the one whose M3U was named
+ * after it: a download batch (the queue's link) keeps the Spotify name,
+ * "Adele: Albums" for the "Adele Albums" playlist.
+ */
 function findPlaylist(name) {
-  return playlists.value.find((playlist) => playlist.name === name) || null
+  const list = playlists.value
+  const exact = list.find((playlist) => playlist.name === name)
+  const onDisk = sanitizePlaylistName(name)
+  if (exact || !name || onDisk === name) return exact || null
+  return list.find((playlist) => playlist.name === onDisk) || null
 }
 
 function hasSong(artist, title) {
   return songKeys.value.has(songKey(artist, title))
+}
+
+/** Whether the library has the song on that very album. */
+function hasSongOnAlbum(artist, title, album) {
+  return songAlbumKeys.value.has(songAlbumKey(artist, title, album))
 }
 
 /** The library track for a song that is already downloaded, or `null`. */
@@ -484,13 +543,16 @@ export function useLibrary() {
     refreshSoon,
     forget,
     forgetByPrefix,
+    forgotten,
     deleteFiles,
     deletePlaylist,
     downloadZip,
     findAlbum,
     findArtist,
+    hasArtistPage,
     findPlaylist,
     hasSong,
+    hasSongOnAlbum,
     findTrack,
   }
 }

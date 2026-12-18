@@ -37,15 +37,16 @@
           @click="openShortcuts"
         />
         <UiIconButton
-          :icon="theme.resolved.value === 'dark' ? 'sun' : 'moon'"
+          :icon="theme.isLight.value ? theme.toggleIcon.value : 'sun'"
           :label="
-            theme.resolved.value === 'dark'
-              ? t('settings.themeLight')
-              : t('settings.themeDark')
+            theme.isLight.value
+              ? t(theme.toggleLabel.value)
+              : t('settings.themeLight')
           "
           @click="theme.toggle()"
         />
       </div>
+      <ContinueHere />
     </div>
   </header>
 </template>
@@ -56,6 +57,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppLogo from '../ui/AppLogo.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
 import GlobalSearch from './GlobalSearch.vue'
+import ContinueHere from './ContinueHere.vue'
 import { useTheme } from '/src/model/theme'
 import { useI18n } from '/src/i18n'
 

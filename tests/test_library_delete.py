@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from downtify.library_catalog import LibraryContext, PlaylistCatalog
-from downtify.library_delete import (
+from downtify.downloads.download_sources import DownloadSources
+from downtify.library.catalog import LibraryContext, PlaylistCatalog
+from downtify.library.delete import (
     TagMismatchDeleteContext,
     delete_if_spotify_tag_mismatch,
     delete_library_file,
     delete_playlist_from_library,
 )
-from downtify.track_index import TrackIndex
+from downtify.library.track_index import TrackIndex
+from downtify.monitor.core import PlaylistMonitorDB
 
 
 class _DeleteState:
@@ -161,6 +163,40 @@ def test_delete_playlist_from_library(tmp_path: Path) -> None:
     assert not pl_dir.exists()
 
 
+def test_folder_sweep_keeps_artist_watch_and_m3u_references(
+    tmp_path: Path,
+) -> None:
+    db = tmp_path / 'library.db'
+    state = _DeleteState(PlaylistCatalog(db), TrackIndex(db))
+    state.monitor_db = PlaylistMonitorDB(db)
+    watch = state.monitor_db.add_playlist(
+        'artist', 'Artist', 'offline:artist', kind='artist'
+    )
+    directory = tmp_path / 'Gone'
+    directory.mkdir()
+    paths = ['Gone/Track.mp3', 'Gone/Release.mp3', 'Gone/Mix.mp3']
+    for name in paths:
+        (tmp_path / name).write_bytes(b'kept')
+    state.monitor_db.mark_track_downloaded(watch.id, 'track', paths[0])
+    state.monitor_db.releases.record(
+        watch.id, 'album', 1, 'release-track', paths[1]
+    )
+    mix = tmp_path / 'Manual.m3u'
+    mix.write_text('#EXTM3U\n' + paths[2] + '\n', encoding='utf-8')
+    # The deleted playlist's own M3U must not protect its exclusive file.
+    (directory / 'Solo.mp3').write_bytes(b'solo')
+    (directory / 'Gone.m3u').write_text(
+        '#EXTM3U\nSolo.mp3\n', encoding='utf-8'
+    )
+
+    result = delete_playlist_from_library('Gone', tmp_path, {}, state)
+    assert result['files'] == ['Gone/Solo.mp3']
+    assert not (directory / 'Gone.m3u').exists()
+    assert mix.is_file()
+    for name in paths:
+        assert (tmp_path / name).read_bytes() == b'kept'
+
+
 def test_delete_playlist_removes_cover_from_playlists_dir_when_organized(
     tmp_path: Path,
 ) -> None:
@@ -241,3 +277,43 @@ def test_delete_playlist_spares_same_named_album_folder_when_organized_by_album(
     assert result.get('ok') is True
     assert not playlist_track.is_file()
     assert album_only.is_file()
+
+
+def test_tag_mismatch_delete_rejects_the_wrong_upload(tmp_path: Path) -> None:
+    """Issue #573: the upload a wrong file came from is rejected for the
+    playlist's song, so the monitor's next download picks another one
+    instead of fetching (and deleting) the same file forever."""
+
+    download_dir = tmp_path / 'downloads'
+    pl_dir = download_dir / 'My Playlist'
+    pl_dir.mkdir(parents=True)
+    wrong = pl_dir / 'Noizy - 100 Kile.mp3'
+    wrong.write_bytes(b'audio')
+    sources = DownloadSources(tmp_path / 'lib.db')
+    sources.record(
+        'My Playlist/Noizy - 100 Kile.mp3',
+        None,
+        'wrongVideo1',
+        ['spotify:4uLU6hMCjMI75M1A2tKUQC'],
+    )
+
+    ctx = LibraryContext(download_dir=download_dir)
+    song = {
+        'song_id': '4uLU6hMCjMI75M1A2tKUQC',
+        'spotify_name': '100 Kile',
+        'spotify_artists': ['Noizy'],
+        'name': '100',
+        'artists': ['Ledri Vula', 'Lyrical Son', 'Singi'],
+        'filename': 'My Playlist/Noizy - 100 Kile.mp3',
+        'library_from_tags': True,
+    }
+    del_ctx = TagMismatchDeleteContext(ctx=ctx, download_sources=sources)
+    assert delete_if_spotify_tag_mismatch(song, del_ctx)
+    assert not wrong.is_file()
+
+    again = {
+        'song_id': '4uLU6hMCjMI75M1A2tKUQC',
+        'name': '100 Kile',
+        'artists': ['Noizy'],
+    }
+    assert sources.rejected_for(again) == {'wrongVideo1'}

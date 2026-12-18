@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from downtify.playlist_catalog import PlaylistCatalog
-from downtify.track_index import normalize_spotify_track_id
+from downtify.library.track_index import normalize_spotify_track_id
+from downtify.playlists.catalog import PlaylistCatalog
 
 
 def test_replace_and_list_tracks(tmp_path: Path) -> None:
@@ -16,7 +16,7 @@ def test_replace_and_list_tracks(tmp_path: Path) -> None:
     catalog.replace_playlist_tracks(
         'My List',
         [(song, 'Artist - Song.mp3', track)],
-        spotify_id='playlist12345678901234567890',
+        spotify_id='playlist12345678901234',
     )
     rows = catalog.list_tracks('My List')
     assert len(rows) == 1

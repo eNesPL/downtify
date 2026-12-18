@@ -2,10 +2,11 @@ import { createWebHistory, createRouter } from 'vue-router'
 import config from '/src/config'
 import HomeView from '/src/views/HomeView.vue'
 
-const LIBRARY_TABS = 'tracks|albums|artists|playlists'
+const LIBRARY_TABS = 'tracks|albums|artists|playlists|videos'
 const CHARTS_TABS = 'tracks|albums|artists|playlists'
 
-const routes = [
+// Exported for tests; the app uses the router below.
+export const routes = [
   { path: '/', name: 'Home', component: HomeView },
   {
     path: '/search/:query?',
@@ -25,11 +26,38 @@ const routes = [
     component: () => import('/src/views/TopSongsView.vue'),
   },
   {
-    path: '/queue/:tab(active|queued|done|failed|all)?',
+    path: '/queue/:tab(active|queued|done|failed|missing|all)?',
     name: 'Queue',
     // Switching tabs keeps the page (and the mounted queue list).
     meta: { viewKey: 'queue' },
     component: () => import('/src/views/QueueView.vue'),
+  },
+  {
+    // Heavy library jobs: what runs, what waits, and the memory they
+    // share (admins).
+    path: '/maintenance',
+    name: 'Maintenance',
+    component: () => import('/src/views/MaintenanceView.vue'),
+  },
+  {
+    // The old maintenance pages, now sections of Maintenance: each opens
+    // its own section (here the Library upgrade). Kept above the Library
+    // route, names unchanged.
+    path: '/library/upgrade',
+    name: 'Upgrade',
+    redirect: { name: 'Maintenance', hash: '#library-upgrade' },
+  },
+  {
+    // The Low-bitrate report's section.
+    path: '/library/low-bitrate',
+    name: 'LowBitrate',
+    redirect: { name: 'Maintenance', hash: '#low-bitrate' },
+  },
+  {
+    // The YouTube upgrade's section.
+    path: '/library/youtube-upgrade',
+    name: 'YoutubeUpgrade',
+    redirect: { name: 'Maintenance', hash: '#youtube-upgrade' },
   },
   {
     path: `/library/:tab(${LIBRARY_TABS})?`,
@@ -37,10 +65,18 @@ const routes = [
     component: () => import('/src/views/LibraryView.vue'),
   },
   {
-    // Library maintenance: scan what's on disk and repair it.
-    path: '/library/upgrade',
-    name: 'Upgrade',
-    component: () => import('/src/views/UpgradeView.vue'),
+    // Library storage and usage (admins): size, growth, downloads and
+    // what could be cleaned up.
+    path: '/library/storage',
+    name: 'Storage',
+    component: () => import('/src/views/StorageView.vue'),
+  },
+  {
+    // The music trash (admins, when the server has it on): songs kept
+    // for a while after leaving the library, restorable until then.
+    path: '/library/trash',
+    name: 'Trash',
+    component: () => import('/src/views/TrashView.vue'),
   },
   {
     path: '/library/album',
@@ -58,7 +94,13 @@ const routes = [
     component: () => import('/src/views/PlaylistView.vue'),
   },
   {
-    path: '/monitor/:tab(playlists|artists)?',
+    // One watch: its activity, storage and the songs it brought in.
+    path: '/monitor/watch/:id(\\d+)',
+    name: 'MonitorWatch',
+    component: () => import('/src/views/WatchView.vue'),
+  },
+  {
+    path: '/monitor/:tab(playlists|artists|wanted)?',
     name: 'Monitor',
     // Switching tabs keeps the page (and what was typed in it).
     meta: { viewKey: 'monitor' },
@@ -80,6 +122,19 @@ const routes = [
     path: '/discover/finder/browse',
     name: 'FinderBrowse',
     component: () => import('/src/views/FinderBrowseView.vue'),
+  },
+  {
+    // The signed-in account's own listening and download stats.
+    path: '/stats',
+    name: 'Stats',
+    component: () => import('/src/views/StatsView.vue'),
+  },
+  {
+    // Your year in music: one calendar year of the account's plays, with
+    // a share image. Opened from the cards on Stats.
+    path: '/stats/year/:year',
+    name: 'StatsYear',
+    component: () => import('/src/views/YearRecapView.vue'),
   },
   {
     path: '/podcasts',
@@ -113,6 +168,11 @@ const routes = [
     path: '/recognize',
     name: 'Recognize',
     component: () => import('/src/views/RecognizeView.vue'),
+  },
+  {
+    // The Doctor moved from Settings to its Maintenance section.
+    path: '/settings/doctor',
+    redirect: { name: 'Maintenance', hash: '#doctor' },
   },
   {
     path: '/settings/:section?',

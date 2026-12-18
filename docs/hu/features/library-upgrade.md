@@ -6,7 +6,7 @@ icon: lucide/wand-sparkles
 
 Az idők során felépült könyvtár azt hordozza, amit a Downtify adott verziója egy szám letöltésekor tudott: a legkisebb borítót, amelyet egy forrás kínált, dalszöveg nélkül, album vagy év nélküli címkékkel. A **Könyvtár feljavítása** megnézi, mi van már a lemezen, és csak azt javítja, ami le van maradva — újbóli letöltés nélkül, és kézzel rendezendő semmivel.
 
-Nyisd meg a **Könyvtár → Könyvtár feljavítása** oldalról.
+Itt nyisd meg: **Karbantartás → Könyvtár feljavítása**.
 
 ::: info Az alapértelmezett feljavítások csak címkéket írnak újra
 Az alapértelmezett mód **borítókat, dalszövegeket és címkéket** ír újra. Az opcionális [Deemix-csere](#deemix-recording-replacement) külön beolvasási mód, alapértelmezetten kikapcsolva. A [Hang cseréje](replace-audio.md) használatával kézzel választhatsz másik verziót.
@@ -29,7 +29,7 @@ Az alapértelmezett mód **borítókat, dalszövegeket és címkéket** ír újr
 Egy szám akkor számít lemaradottnak, ha:
 
 - a beágyazott borítója rövidebb oldala **kisebb a célméretnél** (a borító nélküli szám is számít);
-- **sem** beágyazott dalszövege, **sem** `.lrc` kísérőfájlja nincs (a fájl mellett vagy a Beállítások dalszövegmappájában);
+- **sem** beágyazott dalszövege, **sem** `.lrc` kísérőfájlja nincs (a fájl mellett vagy a Beállítások dalszövegmappájában) — bekapcsolt [Csak időzített dalszövegek](lyrics.md#time-synced-lyrics-only) mellett: ha nincs **időzített** dalszövege, és csak időzített szöveg íródik;
 - a címkéiből hiányzik az **album**, az **albumelőadó**, az **év** vagy a **számsorszám**.
 
 A **Címkék frissítése** csak olyan számokra működik, amelyekhez a Downtifynak még megvan a Spotify-számazonosítója — azokra, amelyeket Spotify-hivatkozásból töltött le, és a [számindexben](library-catalog.md#what-gets-stored) tart. A többi szám sorba kerül, de _Nincs tennivaló_ eredménnyel jön vissza.
@@ -76,13 +76,27 @@ Két dolog mindig felülírja:
 
 Amikor egy beolvasás azért nem talál tennivalót, _mert_ mindent nemrég ellenőriztek, ezt megmondja, és felajánlja az újrafuttatást a memória nélkül, ahelyett hogy megmagyarázatlan „nincs mit feljavítani” üzenettel hagyna.
 
+### Keresés és dalszövegek pótlása
+
+A **Keresés és dalszövegek pótlása** átnézi a könyvtárat, és amint a keresés véget ér, dalszöveget kezd keresni a szöveg nélküli számokhoz, köztes választás nélkül. Ez a futtatás csak dalszöveget keres; a borítók és címkék egy másikra maradnak.
+
+### ISRC-k régebbi dalokhoz
+
+Azok a dalok, amelyeket azelőtt töltöttél le, hogy a Downtify ISRC-t írt volna, nem tartalmaznak ilyet. Az ISRC a felvétel saját kódja: a Downtify ebből tudja, hogy egy dal megvan-e már a könyvtárban, a zenei kuka pedig ebből ismeri fel a fájlt, amelyet később visszaállíthat. ISRC, szolgáltatói azonosító és album címke nélküli fájl nem kerülhet a kukába.
+
+Az **ISRC-k kikeresése (semmit sem ír)** megkeresi az ISRC nélküli fájlokat, mindegyiket kikeresi, és a dallistában megmutatja, mit adna hozzá (`Would add ISRC …`), anélkül hogy bármelyik fájlt módosítaná. Az **ISRC-k hozzáadása** ugyanezt teszi, és be is írja őket. Csak az ISRC címke kerül be, ugyanazon az ellenőrzött másolaton keresztül, mint minden frissítésnél, és minden, ami a fájlra mutatott (listák, kedvelések, tulajdonosok), követi.
+
+Egy kód csak akkor kerül be, ha a Deezer kétséget kizáróan megerősíti, ugyanazokkal a szabályokkal, mint az új letöltéseknél: azonos első előadó és cím, legfeljebb 3 másodperc hosszeltérés, és minden egyező találat ugyanazt a kódot adja. Minden más fájl pontosan úgy marad, ahogy van, és addig nem keresi újra, amíg le nem telik a **Egy szám ne legyen újra ellenőrizve ennyi ideig**. Egyik vizsgálat sem nézi a borítókat, dalszövegeket vagy címkéket, és a normál vizsgálat sosem keres ISRC-t.
+
+Azokhoz a fájlokhoz, amelyeket a Deezer nem talál, a [Dalok felismerése hang alapján](acoustid.md) az AcoustID-t kérdezi: opcionális, és saját ingyenes API-kulcs kell hozzá.
+
 ## Futás közben
 
-Az előrehaladás panel a sorból elkészült számokat, egy hozzávetőleges adatmennyiséget (`8.4 GB of 51.3 GB`) és azt mutatja, hány lett feljavítva, hánynál nem volt tennivaló, vagy hány hibázott. Minden szám megmutatja, mit csinál — _Azonosítás_, _Borító keresése_, _Dalszöveg keresése_, _Fájl írása_ — és azzal zárul, ami változott, pl. `artwork 1200px (itunes)`.
+Az előrehaladás panel a sorból elkészült számokat, egy hozzávetőleges adatmennyiséget (`8.4 GB of 51.3 GB`) és azt mutatja, hány lett feljavítva, hánynál nem volt tennivaló, vagy hány hibázott. Minden szám megmutatja, mit csinál — _Azonosítás_, _Borító keresése_, _Dalszöveg keresése_, _Fájl írása_ — és azzal zárul, ami változott, pl. `artwork 1200px (itunes)`. Ha a futtatás dalszöveget keres, alatta egy sor megszámolja a dalszöveget kapott számokat, azokat, amelyekhez egyik szolgáltatónak sem volt, és a sikerteleneket.
 
 A **Szünet** a folyamatban lévő szám után megáll, és megtartja a sort. A **Leállítás** eldobja a többit; a már feljavított számok feljavítva maradnak. Elhagyhatod az oldalt — a futás megy tovább, és bármely másik megnyitott lap követi.
 
-A sor a `/data/downtify_library.db` fájlban él, így **a Downtify (vagy a konténer) újraindítása futás közben ott folytatja**, ahol abbahagyta. Az a szám, amely folyamatban volt, amikor a folyamat leállt, visszakerül a sorba.
+A sor a `/data/downtify_library.db` fájlban (vagy a PostgreSQL-adatbázisban, ha a [`DATABASE_URL`](../getting-started/environment-variables.md#database) be van állítva) él, így **a Downtify (vagy a konténer) újraindítása futás közben ott folytatja**, ahol abbahagyta. Az a szám, amely folyamatban volt, amikor a folyamat leállt, visszakerül a sorba.
 
 ## Semmi nem vész el, ha egy feljavítás hibázik
 
@@ -100,6 +114,8 @@ Ez eltér a [meglévő mappák gazdagításától](external-library.md), amely a
 
 A szokásos címkefeljavítások nem cserélik a hangot. Az alábbi külön mód pontos felvétel-metaadatot és megjelenési hivatkozást követel; a bizonytalan verziók kézi átvizsgálásra maradnak.
 
+A YouTube-ról letöltött dalok valójában kb. 128–160 kbps-osak, akkor is, ha MP3 320-ként vannak mentve: a [YouTube-letöltések feljavítása](youtube-upgrade.md) valódi Soulseek-másolatokra cseréli őket.
+
 ## Felvételek cseréje Deemixszel
 
 A [Deemix-forrás](deemix.md) engedélyezése és tesztelése után a **Könyvtár feljavítása** a beolvasás előtt két független kapcsolót kínál:
@@ -109,7 +125,7 @@ A [Deemix-forrás](deemix.md) engedélyezése és tesztelése után a **Könyvt�
 
 Ez a beolvasás borító-/dalszöveg-/címkefeladatok helyett egy **hang** kategóriát hoz létre. A kimeneti fájlok, a borító, az albumelrendezés és a natív dalszövegek a Deemix tulajdonában vannak. A Downtify helyben olvassa őket. A meglévő natív vagy beágyazott dalszövegek megmaradnak; csak a hiányzó dalszövegek pótolhatók egy írható, dedikált dalszövegmappában, a hang újraírása nélkül. A magasabb minőségű veszteségmentes eredeti megmarad, ha a Deemix MP3-ra van állítva.
 
-A közzététel kötegenként egyszer történik. Az M3U-megjegyzések, a kézi jelölők és a számsorrend megmaradnak, majd a katalógusútvonalak, a lejátszásilista-tagságok, minden felhasználó kedvelései, a tulajdonlás és az elrejtett számok szabályai egyetlen SQLite-tranzakcióban költöznek. A régi fájlok gyorsítótárazott Navidrome-azonosítói érvénytelenné válnak egy friss natív keresésért. A már kiadott mobilazonosítók és a régi lejátszási URL-ek csak olvasható aliasokat tartanak a regisztrált cseréhez; a módosítások soha nem használják ezeket az URL-aliasokat.
+A közzététel kötegenként egyszer történik. Az M3U-megjegyzések, a kézi jelölők és a számsorrend megmaradnak, majd a katalógusútvonalak, a lejátszásilista-tagságok, minden felhasználó kedvelései, a tulajdonlás és az elrejtett számok szabályai egyetlen adatbázis-tranzakcióban költöznek. A régi fájlok gyorsítótárazott Navidrome-azonosítói érvénytelenné válnak egy friss natív keresésért. A már kiadott mobilazonosítók és a régi lejátszási URL-ek csak olvasható aliasokat tartanak a regisztrált cseréhez; a módosítások soha nem használják ezeket az URL-aliasokat.
 
 A könyvtáradatbázisban lévő tartós visszaigazolások rögzítik a forrás/cél SHA-256-értékeit és a közzététel állapotát. A források megmaradnak, amíg a csere és a hivatkozások ellenőrzése meg nem történik. Egy megváltozott vagy hiányzó csatolás, szerkesztett fájl, külső csak olvasható lejátszási lista-hivatkozás, aktív lejátszás vagy sikertelen katalógus-közzététel látható indokkal megállítja a takarítást. A szünet/folytatás és az újraindítás újrahasználja a visszaigazolásokat. Nincs általános duplikátum-átfésülés vagy kor alapú takarítás: csak a Downtify letöltési mappájában lévő ellenőrzött eredetik jöhetnek szóba. A kézi Deemix-/slskd-letöltések, a külső eredetik, a könyvtárak és a kísérőfájlok soha nem törlődnek. Miután egy eredetit eltávolítottak, a konténer visszaállítása nem állítja vissza azt a fájlt; szükség esetén állítsd vissza a saját tároló-biztonsági mentésedből.
 

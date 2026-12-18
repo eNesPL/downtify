@@ -2,11 +2,243 @@ import recognition from '../recognition.js'
 
 export default {
   recognition,
+  radioSettings: {
+    title: 'Radyo',
+    description: 'Downtify’ı bir SUB/WAVE istasyonuna bağlayın.',
+    connection: 'SUB/WAVE API adresi',
+    noEndpoint: 'Downtify sunucusunda DOWNTIFY_SUBWAVE_URL ayarlayın.',
+    check: 'Bağlantıyı denetle',
+    enable: 'Radyoyu etkinleştir',
+    enableHint: 'Downtify’da dinlemeye ve program seçmeye izin verir.',
+    transition: 'Geçiş tarzı',
+    transitionHint: 'Dinleyici yokken, oynatma başlamadan uygulanır.',
+    station: 'İstasyon ayarları',
+    short: 'Kısa geçiş · 4 sn',
+    steady: 'Dengeli geçiş · 10 sn',
+    long: 'Uzun geçiş · 16 sn',
+    pending: 'Geçiş tarzı uygulanmayı bekliyor.',
+    connected: 'SUB/WAVE API ve erişim bilgileri doğrulandı.',
+    failed: 'SUB/WAVE ayarları doğrulanamadı veya kaydedilemedi.',
+  },
+  artistSuggestions: {
+    title: 'Takip edilecek sanatçılar',
+    listening: 'Dinlediklerine göre',
+    library: 'Kitaplığına göre',
+    listeningHelp:
+      'En çok dinlediğin sanatçılar. Yakın zamandaki dinlemeler daha çok sayılır: bir dinlemenin ağırlığı her {days} günde yarıya iner.',
+    libraryHelp:
+      'Kitaplığında en çok parçası, ardından albümü olan sanatçılar.',
+    listens: { one: '{count} dinleme', other: '{count} dinleme' },
+    tracks: { one: '{count} parça', other: '{count} parça' },
+    albums: { one: '{count} albüm', other: '{count} albüm' },
+    follow: 'Takip et',
+    more: 'Daha fazla göster',
+    loading: 'Öneriler yükleniyor…',
+    empty: 'Şimdilik önerilecek başka sanatçı yok.',
+    failed: 'Öneriler yüklenemedi.',
+    retry: 'Tekrar dene',
+    choose: '{name} hangi sanatçı?',
+    chooseHelp:
+      'YouTube Music’te birden fazla sanatçı {name} olabilir. Fotoğrafları karşılaştır ya da profillerini aç, sonra doğru olanı takip et.',
+    notFound:
+      'YouTube Music’te {name} adında bir sanatçı bulunamadı. Bunun yerine sanatçının bağlantısını yapıştır.',
+    lookupFailed:
+      'Sanatçı araması kullanılamıyor. Yine de bir bağlantı yapıştırabilirsin.',
+    followProfile: 'Bu sanatçıyı takip et',
+    inspect: 'YouTube Music’te aç',
+    manual: 'Bağlantı yapıştır',
+    cancel: 'İptal',
+  },
+  trash: {
+    title: 'Çöp kutusu',
+    subtitle:
+      'Kitaplıktan çıkarılan parçalar, taşındıktan sonra {days} gün saklanır. O zamana kadar geri yükleyebilirsin.',
+    adminOnly: 'Bunu yalnızca yöneticiler görebilir',
+    adminOnlyHint:
+      'Bir parçayı geri yüklemesi için bu sunucunun bir yöneticisine başvur.',
+    off: 'Çöp kutusu kapalı',
+    offHint:
+      'Bu sunucuda parçalar kalıcı olarak silinir. Çöp kutusu sunucu yapılandırmasından açılır (DOWNTIFY_TRASH).',
+    inTrash: 'Çöp kutusunda',
+    exclusions: 'İndirmelerin dışında',
+    search: 'Çöp kutusunda ara',
+    restoreSelected: {
+      one: '{count} parçayı geri yükle',
+      other: '{count} parçayı geri yükle',
+    },
+    summary: {
+      one: '{count} parça · {size}',
+      other: '{count} parça · {size}',
+    },
+    empty: 'Çöp kutusu boş',
+    emptyHint:
+      'Kitaplıktan çöp kutusuna taşınan parçalar süreleri dolana kadar burada görünür.',
+    noMatch: 'Çöp kutusunda eşleşen bir şey yok',
+    select: '“{title}” seç',
+    keptUntil: '{date} tarihine kadar saklanır',
+    restore: 'Geri yükle',
+    retry: 'Yeniden dene',
+    previous: 'Önceki',
+    next: 'Sonraki',
+    exclusionsHint:
+      'Çöp kutusundaki süresi dolan parçalar. Otomatik indirmeler (Çalma Listesi İzleyici, takipler) sen yeniden izin verene kadar onları atlamaya devam eder.',
+    exclusionsEmpty: 'İndirmelerin dışında tutulan bir şey yok',
+    allowDownload: 'İndirmelere izin ver',
+    allowTitle: '“{title}” yeniden indirilebilsin mi?',
+    allowBody:
+      'Otomatik indirmeler onu yeniden alabilir. Şu anda hiçbir şey indirilmez.',
+    move: 'Çöp kutusuna taşı',
+    preparing: 'Dosyalar denetleniyor…',
+    confirmTitle: {
+      one: '{count} parça çöp kutusuna taşınsın mı?',
+      other: '{count} parça çöp kutusuna taşınsın mı?',
+    },
+    confirmBody:
+      'Yalnızca bu dosyalar, şarkı sözü dosyalarıyla birlikte taşınır. Herkes için kitaplıktan çıkarlar ve {days} gün boyunca geri yüklenebilirler. Çalma listeleri ve beğenileri onlarla birlikte geri gelir; bu sırada otomatik indirmeler onları atlar.',
+    confirmMore: {
+      one: 've {count} tane daha',
+      other: 've {count} tane daha',
+    },
+    pending: {
+      one: '{count} parça çöp kutusuna taşınıyor',
+      other: '{count} parça çöp kutusuna taşınıyor',
+    },
+    downloadBlocked:
+      'Müzik çöp kutusunda: bir yöneticinin yeniden izin vermesi gerekir.',
+    states: {
+      preview: 'Onay bekliyor',
+      pending: 'Taşınmayı bekliyor',
+      moving: 'Taşınıyor',
+      trashed: 'Çöp kutusunda',
+      restore_pending: 'Geri yüklenmeyi bekliyor',
+      restoring: 'Geri yükleniyor',
+      restored: 'Geri yüklendi',
+      purging: 'Süresi doluyor',
+      purged: 'Süresi doldu',
+      error: 'Durdu — dosyalar korundu',
+    },
+    errors: {
+      unavailable: 'Çöp kutusu şu anda kullanılamıyor. Hiçbir şey taşınmadı.',
+      admin_required: 'Çöp kutusunu yalnızca bir yönetici kullanabilir.',
+      admin_access_revoked: 'İsteyen hesap artık yönetici değil.',
+      atomic_move_unsupported:
+        'Bu depolama dosyaları güvenle taşıyamıyor. Hiçbir şey taşınmadı.',
+      confirmation_expired: 'Denetimin süresi doldu. Parçaları yeniden seç.',
+      confirmation_invalid: 'Bu onay senin hesabına veya seçimine ait değil.',
+      file_changed:
+        'Dosya denetimden sonra değişti. Yerinde kaldı; yeniden seç.',
+      file_changed_during_move:
+        'Dosya taşınırken değişti. Denetleyebilmen için çöp kutusunda tutuluyor.',
+      file_missing: 'Bir dosya eksik. Depolamayı denetle, sonra yeniden dene.',
+      filesystem_unavailable:
+        'Depolama kullanılamıyor. Denetle, sonra yeniden dene.',
+      identity_uncertain:
+        'Bu parçanın etiketleri onu otomatik indirmelerin dışında tutmaya yetmiyor. Hiçbir şey taşınmadı.',
+      invalid_path: 'Bu dosya çöp kutusunun kapsadığı klasörlerin dışında.',
+      invalid_selection: '1 ile 200 arasında parça seç.',
+      item_not_found: 'Bu parça artık kitaplıkta değil.',
+      library_task_active:
+        'Kitaplık iyileştirme çalışıyor. Bitmesini bekle ya da önce duraklat.',
+      nas_marker_changed:
+        'Depolama, çöp kutusunun beklediği depolama değil. Hiçbir şey taşınmadı.',
+      nas_marker_missing:
+        'Beklenen depolama bağlı değil. Hiçbir şey taşınmadı.',
+      operation_already_pending: 'Bu parça zaten yolda.',
+      operation_in_progress: 'Taşıma hâlâ sürüyor. Geri yüklemeden önce bekle.',
+      operation_not_complete: 'Geçerli adımın bitmesini bekle.',
+      preview_busy: 'Başka bir denetim sürüyor. Bitmesini bekle.',
+      preview_unavailable: 'Denetim yarıda kesildi. Parçaları yeniden seç.',
+      restore_collision:
+        'Orada zaten başka bir dosya var. Hiçbir şeyin üzerine yazılmadı; parça çöp kutusunda kalıyor.',
+      retention_expired: 'Çöp kutusundaki süresi doldu.',
+      root_unavailable: 'Müzik klasörü kullanılamıyor.',
+      track_is_playing: 'Biri bu parçayı çalıyor. Önce duraklat.',
+      trash_file_changed: 'Çöp kutusundaki kopya değişti. Silinmeyecek.',
+      trash_file_missing: 'Çöp kutusunda bir dosya eksik.',
+      trash_ignore_invalid:
+        'Çöp kutusu klasörünün .ignore dosyası boş değil. Hiçbir şey taşınmadı.',
+      trash_not_configured: 'Bu sunucuda çöp kutusu kapalı.',
+      trash_permissions_unsafe:
+        'Başkaları çöp kutusu klasörünü okuyabiliyor. İzinlerini denetle.',
+      unsafe_symlink: 'Yolda sembolik bağlantı var, bu yüzden dokunulmuyor.',
+      unsupported_collection:
+        'Bu parçanın klasörü çöp kutusunun kapsamında değil.',
+      unsupported_lyrics_location:
+        'Şarkı sözü klasörü çöp kutusunun kapsamında değil. Hiçbir şey taşınmadı.',
+    },
+  },
+  downloadPolicy: {
+    block: 'Stop downloading',
+    blocked: 'Downloads suspended for this track.',
+    confirm: 'Suspend downloads for this track?',
+    confirmHelp:
+      'New attempts will be blocked. A shared transfer already started may finish. Existing files will not be deleted.',
+    exclusions: 'Suspended tracks',
+    empty: 'No suspended tracks.',
+    resume: 'Allow again',
+    timeout: 'Attempt time limit reached',
+    manual: 'Suspended manually',
+    error: 'Could not change the suspension.',
+    alreadyActive: 'An attempt for this track is already in progress.',
+    budget: 'Cumulative attempt limit',
+    budgetHelp:
+      'Automatically suspend a track after this cumulative attempt time. Time between attempts is excluded. 0 disables the limit.',
+  },
   playlistNames: { restore: 'Restore source name' },
+  libraryOnly: {
+    title: 'Library-only mode',
+    active: 'Only music in your server library is available.',
+    enable: 'Use only the library',
+    hint: 'Search and similar tracks use your library. External music, previews, downloads and automatic watches are disabled.',
+    serverHint:
+      'Applies to all accounts, browsers and Android clients. Wait for external work to finish before enabling it. The phone still needs access to the server unless tracks are downloaded.',
+    empty: 'No matching tracks in the accessible library.',
+    similar:
+      'Similar tracks from saved library tags. No external provider is contacted.',
+  },
   playlistFavorites: {
     title: 'Favori çalma listeleri',
     add: 'Çalma listesini favorilere ekle',
     remove: 'Çalma listesini favorilerden kaldır',
+  },
+  savedLinks: {
+    title: 'Kaydedilen bağlantılar',
+    hint: 'Bağlantısından kaydettiğin çalma listeleri ve albümler. Canlı açılırlar: kitaplığındaki şarkılar oradan çalar, gerisi akışla çalınır. Hiçbir şey indirilmez.',
+    save: 'Kaydet',
+    saved: 'Kaydedildi',
+    saveHint:
+      'Bu sayfayı daha sonra dinlemek için Kitaplık → Çalma listeleri altında tut. Hiçbir şey indirilmez.',
+    unsaveHint: 'Kaydedilen bağlantılardan kaldır',
+    added: '“{name}” kitaplığına kaydedildi',
+    removed: '“{name}” kaydedilen bağlantılardan kaldırıldı',
+    open: 'Kitaplığı aç',
+    remove: 'Kaldır',
+  },
+  normalization: {
+    level: 'Ses seviyesi',
+    levelNormal: 'Normal',
+    levelLouder: 'Daha yüksek',
+    levelMaximum: 'En yüksek',
+    levelHint:
+      'Ses, her parçanın ölçülen sınırları içinde artar. Dosyalarınız değişmez.',
+    title: 'Ses seviyesi normalleştirme',
+    hint: 'Ses dosyalarınızı değiştirmeden tüm şarkıları benzer bir ses seviyesinde çalın.',
+    enable: 'Çalma ses seviyesini normalleştir',
+    enableHint:
+      'Her şarkının ölçülen ses yüksekliğini kullanır, en fazla 12 dB yükseltir ve tepe noktalarının bozulmasını önler. Henüz ölçülmemiş şarkılar özgün seviyelerinde çalar.',
+    analysisHint:
+      'Analiz her şarkıyı arka planda bir kez okur; sonraki çalıştırmalar yalnızca yeni veya değişmiş dosyaları ölçer. Yeniden başlatmadan sonra bile asla kendiliğinden başlamaz.',
+    progress: '{done} / {total} analiz edildi · {failed} başarısız',
+    analyze: 'Kitaplığı analiz et',
+    pause: 'Analizi duraklat',
+    resume: 'Analizi sürdür',
+    pausing: 'Duraklatmadan önce geçerli dosyalar bitiriliyor…',
+    states: {
+      ready: 'Ölçülen ses seviyesi geçerli şarkıya uygulandı.',
+      silent: 'Sessiz şarkı: özgün seviye korunuyor.',
+      unanalysed: 'Bu şarkı henüz ölçülmedi: özgün seviye korunuyor.',
+      unavailable: 'Normalleştirme kullanılamıyor: özgün seviye korunuyor.',
+    },
   },
   externalPlaylistImport: {
     open: 'Import folder playlists',
@@ -22,6 +254,13 @@ export default {
     add: 'Add selected playlists ({count})',
     result:
       '{added} added · {existing} already present · {failed} need a new preview or could not be imported',
+  },
+  collaboration: {
+    canEdit: 'Şarkı ekleyip çıkarabilir',
+    copyHint:
+      'Bu liste kaynağını takip ediyor, bu yüzden başkaları şarkılarını düzenleyemez. Bunun yerine düzenlenebilir bir kopya paylaş: kopya senin kalır, orijinal de kaynağını takip etmeye devam eder.',
+    copy: 'Düzenlenebilir kopya paylaş',
+    byEditor: '{owner} tarafından · şarkı ekleyip çıkarabilirsin',
   },
   language: {
     name: 'Türkçe',
@@ -48,6 +287,18 @@ export default {
     noMatch: 'Eşleşen bir şey yok',
     noMatchHint: 'Başka kelimeler ya da başka bir filtre dene.',
   },
+  whatsNew: {
+    title: 'Downtify {version} sürümündeki yenilikler',
+    intro: 'Downtify {version} sürümüne güncellendi. Değişenler:',
+    noHighlights:
+      "Downtify {version} sürümüne güncellendi. Değişikliklerin tam listesi GitHub'da.",
+    changelog: 'Tüm değişiklik günlüğü',
+    gotIt: 'Anladım',
+    star: "Downtify'ı beğendin mi? GitHub'da bir yıldız ver",
+    reopen: 'Yenilikler',
+    reopenHint:
+      'Bu sürümün öne çıkanları ve tüm değişiklik günlüğüne bağlantı.',
+  },
   common: {
     cancel: 'İptal',
     confirm: 'Onayla',
@@ -68,14 +319,215 @@ export default {
     lengthMinutes: '{minutes} dk',
     lengthHours: '{hours} sa {minutes} dk',
   },
+  covers: {
+    hint: 'Kaydedilmiş çalma listesi resimleri ve albüm kapakları (cover.jpg), kaynağın şu an sunduğundan küçük olabilir. Takip kontrolleri çalma listesi resimlerini kendiliğinden iyileştirir, bir albümün cover.jpg dosyası da daha büyük bir şarkı kapağını izler. Bu, hepsini birden kontrol eder.',
+    settingsLabel: 'Çalma listesi ve albüm kapaklarını iyileştir',
+    doctorTitle: 'Küçük çalma listesi ve albüm kapakları',
+    check: 'Kapakları kontrol et',
+    upgrade: 'Kapakları iyileştir',
+    upgradeThese: {
+      one: '{count} kapağı iyileştir',
+      other: '{count} kapağı iyileştir',
+    },
+    listing: 'Çalma listeleri ve albüm klasörleri listeleniyor…',
+    progress: '{done} / {total} · {phase}',
+    phasePlaylists: 'Takip edilen çalma listeleri',
+    phaseAlbums: 'Albüm klasörleri',
+    stop: 'Durdur',
+    canUpgrade: {
+      one: '{count} kapak daha büyük olabilir.',
+      other: '{count} kapak daha büyük olabilir.',
+    },
+    allBest: 'Her kapak zaten mevcut en büyük boyutta.',
+    upgraded: {
+      one: '{count} kapak iyileştirildi.',
+      other: '{count} kapak iyileştirildi.',
+    },
+    nothingUpgraded: 'İyileştirilmesi gereken kapak yoktu.',
+    otherCounts: '{best} zaten en büyük, {none} karşılaştırılacak bir şey yok.',
+    failedCount: {
+      one: '{count} indirilemedi.',
+      other: '{count} indirilemedi.',
+    },
+    stoppedNote: 'Bitmeden durduruldu.',
+    failed: 'Kontrol bir hatayla durdu. Günlüğe bakın.',
+    startFailed: 'Kapak kontrolü başlatılamadı.',
+    listLabel: 'Daha büyük olabilecek kapaklar',
+    kindPlaylist: 'Çalma listesi',
+    kindAlbum: 'Albüm',
+    size: '{before} → {after} px',
+    itemFailed: 'İndirilemedi',
+    showMore: 'Daha fazla göster',
+    badgeRunning: 'Kontrol ediliyor…',
+    badgeCanUpgrade: {
+      one: '{count} daha büyük olabilir',
+      other: '{count} daha büyük olabilir',
+    },
+    badgeFine: 'Güncel',
+  },
+  maintenance: {
+    title: 'Bakım',
+    subtitle: 'Büyük kitaplık işleri ve ortak kullandıkları bellek.',
+    adminOnly: 'Yalnızca yöneticiler',
+    adminOnlyHint: 'Bu işlerle ilgilenmesi için bir yöneticiye sorun.',
+    loadFailed: 'Sayfa yüklenemedi. Yeniden deneniyor.',
+    underMinute: 'bir dakikadan az',
+    aboutMinutes: 'yaklaşık {m} dk',
+    aboutHours: 'yaklaşık {h} sa {m} dk',
+    waitingToast: "Sırada bekliyor (#{n}) — Bakım'a bak",
+    open: 'Aç',
+    memoryTitle: 'Bellek',
+    memoryOf: '{budget} bütçenin {used} kadarı',
+    limitOf: 'sınır {limit}',
+    unreadable: 'Bellek kullanımı burada okunamıyor.',
+    sourceContainer: 'Kapsayıcının belleğinden okundu.',
+    sourceProcess:
+      "Downtify'ın kendi belleğinden okundu. Kapsayıcı sınırı bulunamadı.",
+    measured: 'Ölçülen: {gb} GB, görülen en yüksek kullanıma göre ({highest}).',
+    usageTitle: 'Göreve göre bellek',
+    usageEmpty:
+      'Henüz bir şey ölçülmedi. Downtify boştayken, indirirken ve her iş sırasında belleğini not eder ve burada gösterir.',
+    usageTask: 'Görev',
+    usageAverage: 'Ortalama',
+    usagePeak: 'Olağan tepe',
+    usageHighest: 'En yüksek',
+    usageRuns: 'Kez',
+    usageNow: 'sürüyor, en fazla {now}',
+    usageExtra: 'boşa göre +{gb}',
+    usageHint:
+      "Her görev sürerken Downtify'ın tüm belleği, başlattığı programlar dahil, son 20 kez üzerinden. Downtify'a en az en yüksek değeri, pay bırakarak verin.",
+    usage_idle: 'Boşta (hiçbir şey çalışmıyor)',
+    usage_downloads: 'İndiriliyor',
+    usage_downloads_full: 'Tüm indirme yerleri dolu',
+    usage_watch_checks: 'Takip kontrolleri',
+    levelCareful: 'Bellek doluyor. Aynı anda yalnızca bir büyük iş.',
+    levelHold: 'Bellek çok dolu. Büyük işler bekliyor.',
+    modeAuto: 'Otomatik',
+    modeManual: 'Elle ayarla',
+    budgetLabel: 'GB cinsinden bellek bütçesi',
+    autoHint: 'Downtify bütçeyi kapsayıcı sınırına göre seçer.',
+    save: 'Kaydet',
+    saved: 'Bellek bütçesi kaydedildi',
+    saveFailed: 'Bellek bütçesi kaydedilemedi',
+    recommended: 'Önerilen kapsayıcı sınırı: {gb} GB',
+    why: 'Neden?',
+    part_base: "Downtify'ın kendisi için yaklaşık {gb} GB",
+    part_library: 'Kitaplığınızın boyutu için yaklaşık {gb} GB',
+    part_downloads: 'Aynı anda indirmeler için yaklaşık {gb} GB',
+    part_headroom: 'Bir büyük iş için yaklaşık {gb} GB pay',
+    runningTitle: 'Şu anda çalışıyor',
+    details: 'Ayrıntılar',
+    pauseStop: 'Duraklat veya durdur',
+    waitingTitle: 'Sırada bekliyor',
+    remove: 'Kaldır',
+    removeFailed: 'Kaldırılamadı',
+    interruptedTitle: 'Yeniden başlatma yüzünden durdu',
+    interruptedHint:
+      'Downtify yeniden başladığında bunlar çalışıyordu ya da sırada bekliyordu.',
+    startAgain: 'Yeniden başlat',
+    startTitle: 'İş başlat',
+    ratingsHint:
+      'Navidrome’daki şarkılarına Deezer’daki popülerliğine göre 0–5 yıldız verir, tıpkı dztnr gibi. Yıldızlar Ayarlar’daki Navidrome hesabına aittir.',
+    ratingsNeedNavidrome:
+      'Şarkılarına yıldız vermek için Ayarlar’da Navidrome’u aç.',
+    ratingsSaveFailed: 'Puanlama seçenekleri kaydedilemedi',
+    start: 'Başlat',
+    started: 'Başlatıldı',
+    startFailed: 'İş başlatılamadı',
+    doctorBusy: 'Doctor meşgul. Birazdan tekrar deneyin.',
+    recentTitle: 'Son işler',
+    nothingRecent: 'Henüz iş yok.',
+    stateDone: 'Bitti',
+    stateFailed: 'Başarısız',
+    stateStopped: 'Durduruldu',
+    boardTitle: 'Sıra',
+    pauseQueue: 'Sırayı duraklat',
+    resumeQueue: 'Sırayı sürdür',
+    pausedHint:
+      'Sıra duraklatıldı. Çalışan iş biter, sonra sen sürdürene kadar yeni bir iş başlamaz.',
+    heldLowMemory:
+      'Bekletiliyor: bellek az. Bellek yettiğinde sıra devam eder.',
+    nothingQueued: 'Çalışan ya da bekleyen bir şey yok.',
+    next: 'Sıradaki',
+    moveUp: 'Yukarı taşı',
+    moveDown: 'Aşağı taşı',
+    moveFailed: 'Taşınamadı. Belki çoktan başladı.',
+    pauseFailed: 'Sıra değiştirilemedi',
+    focusTitle: 'Odak modu',
+    focusHint:
+      'Normal indirmeleri ve izleme kontrollerini duraklatır, tüm indirme yuvalarını çalışan işe verir. Sıra boşalınca kendiliğinden kapanır.',
+    focusOn:
+      'Normal indirmeler ve izleme kontrolleri bekliyor. Sıra boşalınca Odak kapanır.',
+    focusNoJob:
+      'İndirmeler bekliyor. Başlamak için sıraya bir iş ekle ya da Odak modunu kapat.',
+    focusStaysPaused:
+      'Sonrasında indirmeler, önceden olduğu gibi duraklatılmış kalır.',
+    focusFailed: 'Odak modu değiştirilemedi',
+    queuedAfter: 'Sırada: {title} bittikten sonra çalışır',
+    skippedBecause: 'Çalışmadı: {reason}',
+    stateSkipped: 'Atlandı',
+    stateInterrupted: 'Yeniden başlatma yüzünden durdu',
+    alsoRunning: 'Sıranın dışında da çalışıyor',
+    causeFailed: '"{title}" başarısız oldu',
+    causeStopped: '"{title}" durduruldu',
+    startRunning: 'Çalışıyor',
+    startWaiting: 'Sırada',
+    sectionRunning: 'Çalışıyor %{percent}',
+    sectionPaused: 'Duraklatıldı %{percent}',
+    sectionPausedShort: 'Duraklatıldı',
+    sectionQueued: 'Sırada, #{position}',
+    sectionLoudness: 'Ses düzeyi',
+    sectionRatings: 'Deezer puanları',
+    sectionArtistPictures: 'Sanatçı görselleri',
+    sharpenHint:
+      'Küçük, boş veya yanlış biçimli sanatçı fotoğraflarını ve afişlerini, sanatçının hizmetlerinden birinde belirgin biçimde daha keskin biri varsa onunla değiştirir. Kendi seçtiğin veya yüklediğin görsellere asla dokunulmaz.',
+    sharpenLast: 'Son çalışma: {when} · {state}',
+    sharpenNever: 'Son çalışmalar listesinde yok.',
+    sharpenNow: 'Şimdi keskinleştir',
+    sharpenDaily: 'Günde bir kez kendiliğinden çalışır.',
+    settingOn: 'Açık',
+    settingOff: 'Kapalı',
+    sectionAiHelper: 'Yapay zekâ yardımcısı',
+    sectionsNav: 'Bakım bölümleri',
+    sectionBusy: 'Çalışıyor veya bekliyor',
+    sectionUpgradeCount: {
+      one: '{count} şarkı iyileştirilebilir',
+      other: '{count} şarkı iyileştirilebilir',
+    },
+    sectionYoutubeCount: {
+      one: '{count} şarkının slskd kopyası yok',
+      other: '{count} şarkının slskd kopyası yok',
+    },
+    sectionLowBitrateCount: {
+      one: '{count} düşük bit hızlı şarkı',
+      other: '{count} düşük bit hızlı şarkı',
+    },
+    sectionDoctorCount: {
+      one: '{count} sorun bulundu',
+      other: '{count} sorun bulundu',
+    },
+    doctorAiWaiting: {
+      one: 'Yapay zekâ yardımcısının {count} önerisi var',
+      other: 'Yapay zekâ yardımcısının {count} önerisi var',
+    },
+    editInSettings: 'Ayarlar’da düzenle',
+    slskdNeeds:
+      'En az {kbps} kbps gerekir (slskd kalite basamaklarınız burada kullanılmaz)',
+    slskdAvoid: 'Kaçınılacak biçimler: {formats}',
+    slskdAvoidNone: 'yok',
+    slskdLength: 'Süre {seconds} sn veya %{percent} içinde',
+    slskdQualitySettings: 'slskd kalite ayarları',
+  },
   nav: {
     main: 'Ana',
     home: 'Ana sayfa',
     search: 'Ara',
     library: 'Kitaplık',
     queue: 'Kuyruk',
+    maintenance: 'Bakım',
     monitor: 'İzleyici',
     discover: 'Keşfet',
+    stats: 'İstatistikler',
     podcasts: 'Podcastler',
     charts: 'Müzik listeleri',
     similar: 'Benzerler',
@@ -86,6 +538,9 @@ export default {
     forward: 'İleri',
     collapse: 'Kenar çubuğunu daralt',
     expand: 'Kenar çubuğunu genişlet',
+    resize: 'Kenar çubuğunu yeniden boyutlandır',
+    resizeHint:
+      'Boyutlandırmak için sürükleyin · sıfırlamak için çift tıklayın',
     updateAvailable: '{version} güncellemesi mevcut',
     signOut: 'Çıkış yap',
     signOutAs: 'Çıkış yap ({name})',
@@ -122,6 +577,7 @@ export default {
     hintYoutube:
       'YouTube Music şarkıları, albümleri, çalma listeleri ve sanatçıları',
     hintDeezer: 'Deezer parçaları, albümleri, çalma listeleri ve sanatçıları',
+    hintSoundcloud: 'SoundCloud parçaları',
     hintCsv: 'CSV içe aktar (Soundiiz, Exportify…)',
     downloading: 'Şimdi indiriliyor',
     waiting: {
@@ -171,13 +627,38 @@ export default {
     showAllSongs: '{count} şarkının tümünü göster',
     recent: 'Son aramalar',
     inLibrary: 'Kitaplıkta',
+    videos: 'Müzik videoları',
+    showAllVideos: '{count} videonun tümünü göster',
+    videoOfficial: 'Resmî',
+    videoViews: '{views} görüntüleme',
+    videoPreview: '{name} izle',
+    videoPreviewLoading: 'Önizleme hazırlanıyor…',
+    videoPreviewFailed: 'Önizleme yüklenemedi',
+    videoSave: 'Videoyu kaydet',
+    videoSaveHint:
+      'Kitaplığındaki “{title}” şarkısının yanına kaydedilir ve çalarken Şimdi çalıyor ekranında gösterilir.',
+    videoReplace: 'Videoyu değiştir',
+    videoReplaceHint:
+      '“{title}” şarkısının zaten bir müzik videosu var: bu onun yerini alır.',
+    videoDownloadSong: 'Şarkı + video indir',
+    videoDownloadSongHint:
+      'Bu şarkı henüz kitaplığında değil: Downtify önce şarkıyı indirir, sonra bu videoyu yanına kaydeder.',
+    videoSaved: 'Video kaydedildi',
+    videoSavedHint: 'Bu, “{title}” ile kaydedilmiş müzik videosu.',
+    videoTaken: 'Videosu var',
+    videoTakenHint:
+      '“{title}” şarkısının zaten bir müzik videosu var. Yalnızca bir yönetici değiştirebilir.',
+    videoQueued: 'Sırada',
+    videoQueuedHint:
+      'Şarkı indirme sırasında; şarkı geldiğinde bu video yanına kaydedilir.',
+    videoSaving: 'Video kaydediliyor…',
     explicit: 'Açık içerik',
     openSource: 'YouTube Music’te aç',
     typeAlbum: 'Albüm',
     typeSingle: 'Single',
     typeEp: 'EP',
     unsupportedLink:
-      'Downtify bu bağlantıyı indiremiyor. Bir Spotify parçası, albümü veya çalma listesi ya da YouTube Music bağlantısı yapıştır.',
+      'Downtify bu bağlantıyı indiremiyor. Bir Spotify parçası, albümü veya çalma listesi, bir YouTube Music bağlantısı ya da bir SoundCloud parçası yapıştır.',
     tipSearchTitle: 'Adla ara',
     tipSearchBody:
       'Bir sanatçı, albüm veya şarkı yaz — sonuçlar YouTube Music’ten gelir.',
@@ -267,6 +748,9 @@ export default {
     downloadAll: { one: 'İndir', other: '{count} parçanın tümünü indir' },
     downloadNew: { one: '{count} yeniyi indir', other: '{count} yeniyi indir' },
     redownloadAll: 'Tümünü yeniden indir',
+    downloadAsAlbum: 'Albüm olarak indir',
+    downloadAsAlbumHint:
+      'Tüm şarkıları çalma listesinin adını taşıyan tek bir albüm olarak, Various Artists adına, tek bir klasöre kaydeder.',
     downloadSelected: 'Seçilenleri indir',
     allHandled: 'Zaten kitaplığınızda veya kuyrukta',
     addPlaylist: 'Çalma listelerime ekle',
@@ -279,6 +763,7 @@ export default {
     openSpotify: 'Spotify’da aç',
     openYoutube: 'YouTube Music’te aç',
     openDeezer: "Deezer'da aç",
+    openSoundcloud: 'SoundCloud’da aç',
     filterAll: 'Tümü',
     filterNew: 'Yeni',
     filterLibrary: 'Kitaplıkta',
@@ -293,12 +778,102 @@ export default {
     playCountSpotify: 'Spotify’daki dinlenme sayısı',
     playCountYoutubeMusic: 'YouTube Music’teki dinlenme sayısı (yaklaşık)',
   },
+  stillMissing: {
+    hint: 'Başarısız olan ve o zamandan beri indirilmemiş her şarkı, takiplerinden ve kuyruktan. Liste kaydedilir, bu yüzden yenileme veya yeniden başlatmadan sonra da kalır. Herhangi bir kaynak şarkıyı indirdiği anda listeden çıkar. Bir güncellemeden sonra (yt-dlp düzeltmesi, yeni kaynak) yeniden dene.',
+    tryAll: 'Hepsini yeniden dene ({count})',
+    tryOne: 'Yeniden dene',
+    retrying: 'Yeniden deneniyor',
+    fromQueue: 'Kuyruktan',
+    attempts: {
+      one: '{count} kez başarısız',
+      other: '{count} kez başarısız',
+    },
+    since: 'ilk {when}',
+    last: 'son {when}',
+    emptyTitle: 'Eksik bir şey yok',
+    emptyBody: 'Başarısız olan her şarkı o zamandan beri indirildi.',
+    started: {
+      one: '{count} yeniden deneme başladı',
+      other: '{count} yeniden deneme başladı',
+    },
+    checkFailed: {
+      one: '{count} takip kontrol edilemedi',
+      other: '{count} takip kontrol edilemedi',
+    },
+  },
+  slskdMisses: {
+    title: 'slskd neden kullanılmadı',
+    hint: 'slskd’de bulunmadığı için başka bir kaynağın indirdiği veya hiç bulunamayan şarkılar. Örnekler ve neyi değiştireceğin için bir nedene tıkla.',
+    reset: 'Sıfırla',
+    resetTitle: 'Sayım baştan başlasın mı?',
+    resetBody:
+      'Şimdiye kadar kaydedilen tüm nedenleri unutur; böylece sonraki indirmeler bir ayar değişikliğinin işe yarayıp yaramadığını gösterir. Şarkılara ve dosyalara dokunulmaz.',
+    empty:
+      'Henüz yok: son sıfırlamadan beri slskd istenen her indirmeyi karşıladı.',
+    since: '{when} beri {count} şarkı',
+    usedInstead: 'Yerine kullanılan:',
+    nothingFound: 'bulunamadı',
+    reason: {
+      not_configured: 'slskd ayarlanmamış',
+      unreachable: 'slskd’ye ulaşılamadı',
+      search_failed: 'Arama başlamadı',
+      search_timeout: 'Arama zaman aşımına uğradı',
+      no_results: 'Kimse paylaşmıyordu',
+      no_match: 'Hiçbir dosya eşleşmedi',
+      low_confidence: 'Eşleşme en düşük puanın altında',
+      quality_filtered: 'Kalite kurallarına takıldı',
+      timeout: 'İndirme zaman aşımına uğradı',
+      transfer_failed: 'Aktarımlar başarısız',
+      tag_mismatch: 'Dosyada yanlış şarkı',
+      unknown: 'Bilinmiyor',
+      offline: 'slskd, Soulseek ağının dışındaydı',
+    },
+    fix: {
+      not_configured:
+        'Ayarlar → Ses kaynakları’nda sunucu adresini ve API anahtarını gir.',
+      unreachable:
+        'slskd o sırada kapalıydı veya ulaşılamadı. Çalıştığını ve adresin doğru olduğunu kontrol et.',
+      search_failed:
+        'slskd aramayı reddetti; genellikle hâlâ Soulseek ağına bağlanırken olur.',
+      search_timeout:
+        'Aramalar süre sınırını aştı. Ayarlar → İndirmeler ve dosyalar → slskd kalitesi bölümünde Normal arama süre sınırını artır.',
+      no_results:
+        'Şarkıya boş yükleme yeri olan kimse sahip değildi. Nadir şarkılar çoğu zaman Soulseek’te yoktur; sonra tekrar denemek bulabilir.',
+      no_match:
+        'Dosyalar geldi ama hiçbiri başlık, sanatçı ve süreyle yeterince eşleşmedi.',
+      low_confidence:
+        'Yakın bir dosya çıktı ama yanlış şarkılara (remix, canlı) karşı koruyan eşiğin altında kaldı.',
+      quality_filtered:
+        'Eşleşen dosyalar bulundu ama hiçbiri biçim ve bit hızı kurallarını geçmedi. Geçmeleri için İndirmeler ve dosyalar → slskd kalitesi bölümünde daha düşük bir seviyeyi veya başka bir biçimi işaretle.',
+      timeout:
+        'Bir dosya seçildi ama zamanında gelmedi. İndirmeler ve dosyalar → slskd kalitesi bölümünde Normal arama süre sınırını veya Kuyruk zaman aşımını artır.',
+      transfer_failed:
+        'Seçilen her dosya reddedildi ya da hiç tamamlanmadı (çevrimdışı kullanıcılar, uzun kuyruklar). Daha fazla aday denemesi daha çok dosya dener.',
+      tag_mismatch:
+        'İndirilen dosyanın etiketleri başka bir şarkıyı gösterdi; bu yüzden kenara ayrılıp slskd klasöründe tutuldu.',
+      unknown: 'Nedensiz kaydedildi.',
+      offline:
+        'slskd çalışıyordu ama Soulseek ağına giriş yapmamıştı (Soulseek sunucusu çökmüştü ya da slskd’nin bağlantısı kopmuştu). slskd kendiliğinden yeniden bağlanır; bunlardan art arda birkaç tane olunca indirmeler duraklar (Ayarlar → Ses kaynakları).',
+    },
+  },
   queue: {
+    globalPause: 'İndirmeleri ve izlemeyi duraklat',
+    globalResume: 'İndirmeleri ve izlemeyi sürdür',
+    globalTitle: 'Sunucu etkinliği',
+    globalHint:
+      'Yeni indirmeler ve kontroller bekler. Etkin işler tamamlanır ve kuyruk korunur.',
+    globalPaused: 'İndirmeler ve izleme duraklatıldı.',
+    globalDraining: 'Etkin iş tamamlanıyor…',
+    globalRetry: 'Durumu kontrol et',
+    globalFailed: 'Değişiklik doğrulanamadı.',
+    globalAdmin: 'Web yöneticisi oturumu gerekli.',
+    globalExpired: 'Oturum sona erdi. Yeniden giriş yapın.',
     title: 'Kuyruk',
     tabActive: 'Devam eden',
     tabQueued: 'Bekleyen',
     tabDone: 'Tamamlanan',
     tabFailed: 'Başarısız',
+    tabMissing: 'Hâlâ eksik',
     tabAll: 'Tümü',
     countActive: { one: '{count} indiriliyor', other: '{count} indiriliyor' },
     countQueued: { one: '{count} bekliyor', other: '{count} bekliyor' },
@@ -306,6 +881,29 @@ export default {
     retryFailed: 'Başarısızları yeniden dene ({count})',
     clearDone: 'Tamamlananları temizle ({count})',
     clearAll: 'Kuyruğu temizle',
+    pause: 'İndirmeleri duraklat',
+    resume: 'İndirmeleri sürdür',
+    pauseFailed: 'Kuyruk değiştirilemedi. Tekrar deneyin.',
+    pausingTitle: 'İndirmeler duraklatılıyor…',
+    pausingBody: {
+      one: '{count} indirmenin bitmesi bekleniyor. Yeni indirme başlamayacak.',
+      other:
+        '{count} indirmenin bitmesi bekleniyor. Yeni indirme başlamayacak.',
+    },
+    pausedTitle: 'İndirmeler duraklatıldı',
+    pausedBody: 'Sürdürülene kadar yeni indirme başlamayacak.',
+    memoryHoldTitle: 'Bellek bekleniyor',
+    memoryHoldBody:
+      'Bellek neredeyse dolu, bu yüzden yeni indirme başlamıyor. Süren indirmeler biter ve bellek düşünce kuyruk kendiliğinden devam eder.',
+    memoryCarefulTitle: 'Daha yavaş indiriliyor',
+    memoryCarefulBody:
+      'Bellek doluyor, bu yüzden aynı anda daha az indirme yapılıyor ve takipler tek tek kontrol ediliyor. Bellek düşünce kendiliğinden normale döner.',
+    pausedKept:
+      'Bekleyen şarkılar, Downtify yeniden başlasa veya güncellense bile kuyrukta kalır.',
+    focusTitle: 'Odak modu açık',
+    focusBody:
+      'İndirmeler ve izleme kontrolleri, bakım sırası boşalana kadar bekler. Hiçbir şey kaybolmaz.',
+    focusResume: 'Odak modunu kapat ve sürdür',
     emptyTitle: 'Kuyrukta bir şey yok',
     emptyBody:
       'Müzik ara ya da bir bağlantı yapıştır — indirmeler burada görünür.',
@@ -323,26 +921,67 @@ export default {
     },
     showMore: '{count} tane daha göster',
     statusQueued: 'Bekliyor',
+    statusPaused: 'Duraklatıldı',
     statusDone: 'İndirildi',
     retry: 'Tekrar dene',
     remove: 'Kuyruktan kaldır',
     failedGeneric: 'İndirme başarısız oldu.',
     overridePlaceholder:
-      'Ses olarak kullanılacak YouTube bağlantısını yapıştır',
+      'Ses olarak kullanılacak YouTube veya SoundCloud bağlantısını yapıştır',
     useLink: 'Bu bağlantıyı kullan',
-    invalidYoutube: 'Bu bir YouTube video bağlantısına benzemiyor.',
+    invalidAudioLink:
+      'Bu bir YouTube video ya da SoundCloud parça bağlantısına benzemiyor.',
     playlistDownloads: 'Çalma listesi indirmeleri',
     sources: 'İndirme kaynağı',
+    fromWatch: '{name} kaynaklı',
+    fromWatchTitle: 'Monitör bunu {name} için indiriyor. İzlemeyi açar.',
+    queuedBy: {
+      title: 'Bu şarkıyı kuyruğa ne ekledi',
+      song: 'Tek şarkı',
+      playlist: 'Çalma listesi: {name}',
+      playlistAny: 'Çalma listesi indirme',
+      album: 'Albüm: {name}',
+      albumAny: 'Albüm indirme',
+      csv: 'CSV içe aktarma: {name}',
+      csvAny: 'CSV içe aktarma',
+      doctor: 'Doctor: albümleri tamamla',
+      backup: 'Yedekten geri yükleme',
+      replace: 'Sesi değiştir',
+      low_bitrate: 'Düşük bit hızı raporu',
+      app: 'Bir müzik uygulaması istedi',
+    },
+    watches: 'İzlemeler için indirilenler',
+    watchesHint:
+      'Bu kuyruktaki şarkıların geldiği Monitör izlemeleri. Duraklatmak veya izlemeyi bırakmak için birini açın.',
+    watchWaiting: '{count} kaldı',
+    openWatchOriginal: 'Orijinali aç',
     noSourcesYet: 'Tamamlanan indirmeler kaynaklarını burada gösterir.',
     importTitle: 'Kitaplık içe aktar',
     importHint:
       'Soundiiz, TuneMyMusic, Exportify ve benzerlerinden bir CSV dışa aktarımı.',
     importButton: 'CSV dosyası seç',
     importFailed: 'Bu CSV içe aktarılamadı.',
+    bySourceSwitch: 'Her kaynağı göster',
+    bySourceSwitchHint:
+      'Her ses kaynağının bu parçalar için söyledikleri, denenme sırasıyla.',
+    bySourceTitle: 'Kaynağa göre başarısızlar',
+    bySourceHint:
+      'Her parça, denediği her kaynak için bir kez sayılır. Neredeyse her parçada başarısız olan bir kaynak, sorunun parçalarda değil kaynakta olduğunu gösterir.',
+    bySourceSongs: { one: '{count} parça', other: '{count} parça' },
+    sourcesTried: 'Denenen kaynaklar',
+    sourceNothing: 'Hiçbir şey bulamadı',
+    sourceNothingBecause: 'İşe yarar bir şey bulamadı',
+    sourceSkipped: 'Kaçınılacak bir biçimde dosya buldu',
+    sourceFailed: 'İndirme başarısız oldu',
+    sourceRejected: 'İndirildi ama yayınla eşleşmedi',
+    sourceNotRecorded: 'Kaydedilmedi',
+    sourceNotRecordedHint:
+      'Bu sürüm kaynak başına ayrıntı tutmaya başlamadan önce ya da hiçbir kaynak denenmeden başarısız oldu.',
   },
   library: {
     title: 'Kitaplık',
     tracks: 'Parçalar',
+    videos: 'Videolar',
     albums: 'Albümler',
     artists: 'Sanatçılar',
     playlists: 'Çalma listeleri',
@@ -365,6 +1004,8 @@ export default {
       artistDesc: 'Sanatçı (Z–A)',
       albumAsc: 'Albüm (A–Z)',
       albumDesc: 'Albüm (Z–A)',
+      releaseNewest: 'En yeni çıkanlar önce',
+      releaseOldest: 'En eski çıkanlar önce',
       longest: 'Önce en uzun',
       shortest: 'Önce en kısa',
     },
@@ -391,6 +1032,7 @@ export default {
     downloadZip: 'ZIP olarak indir',
     saveToDevice: 'Bu cihaza kaydet',
     upgrade: 'Kitaplığı iyileştir',
+    storage: 'Depolama ve kullanım',
   },
   likes: {
     like: 'Beğenilen şarkılara ekle',
@@ -494,6 +1136,42 @@ export default {
     ofBytes: '{total} içinden {done}',
     longJob:
       'Büyük bir kitaplık zaman alır. Bu sayfadan çıkabilirsiniz; yeniden başlatma kuyruğu kaldığı yerden sürdürür.',
+    lyricsQuickTitle: 'Eksik şarkı sözleri',
+    lyricsQuickHint:
+      'Kitaplıkta sözü olmayan parçaları tarar ve arada seçim yapmadan hemen söz arar. Diğer yükseltmeler başka bir çalıştırmaya kalır.',
+    lyricsQuickButton: 'Tara ve söz bul',
+    isrc: 'ISRC ekle',
+    isrcHint:
+      'ISRC’si olmayan dosyalara kaydın ISRC’sini ekler; yalnızca Deezer şüphesiz doğruladığında.',
+    isrcQuickTitle: 'Eski şarkılar için ISRC',
+    isrcQuickHint:
+      'Downtify ISRC yazmaya başlamadan önce indirilen şarkılarda ISRC yoktur. ISRC, kaydın kendi kodudur: Downtify yinelenenleri, müzik çöp kutusu da dosyayı onunla tanır. Yalnızca Deezer’ın şüphesiz doğruladığı kodlar eklenir (aynı sanatçı ve başlık, süre farkı en fazla 3 saniye); diğer tüm dosyalar olduğu gibi kalır. Listeyi görmek için önce arayın.',
+    isrcLookupButton: 'ISRC ara (hiçbir şey yazmaz)',
+    isrcAddButton: 'ISRC ekle',
+    acoustid: 'ISRC’leri sesle ekle',
+    acoustidHint:
+      'ISRC’si olmayan dosyaları seslerinden (AcoustID) tanır ve ISRC’yi yalnızca eşleşme kesinse ekler.',
+    acoustidQuickTitle: 'Şarkıları sesinden tanı',
+    acoustidQuickHint:
+      'Deezer’ın bulamadığı dosyalar için: her birinin parmak izi çıkarılır ve AcoustID’de aranır. ISRC yalnızca AcoustID dosyanın etiketlerindeki şarkı olduğundan emin olduğunda ve MusicBrainz bu şarkı için tam olarak bir ISRC bildiğinde eklenir. Başka bir şarkı olarak tanınan ya da hiç tanınmayan dosyalar olduğu gibi kalır ve MusicBrainz kimlikleri asla yazılmaz. Listeyi görmek için önce arayın.',
+    acoustidLookupButton: 'Sesle ara (hiçbir şey yazmaz)',
+    acoustidAddButton: 'ISRC’leri sesle ekle',
+    acoustidOff: 'AcoustID kapalı.',
+    acoustidNoKey: 'Önce AcoustID API anahtarınızı kaydedin.',
+    acoustidNoTool:
+      'Sunucu parmak izi çıkaramıyor: fpcalc’ı (Chromaprint) kurun.',
+    acoustidOpenSettings: 'Ayarları aç',
+    replaygain: 'ReplayGain etiketleri ekle',
+    replaygainHint:
+      'Parça kazancı olmayan dosyaların ses yüksekliğini ölçer ve ReplayGain etiketleri olarak yazar; Navidrome ve diğer oynatıcılar içindir.',
+    replaygainQuickTitle: 'Eski şarkılar için ReplayGain',
+    replaygainQuickHint:
+      'Navidrome ve birçok oynatıcı, şarkıların ses seviyesini dosyadaki ReplayGain etiketlerine göre eşitler. Bu işlem, etiketi olmayan her şarkıyı FFmpeg ile ölçer ve parça kazancını ile tepe değerini yazar (Opus dosyalarında R128_TRACK_GAIN). Yalnızca bu etiketler değişir; her yükseltmede olduğu gibi aynı doğrulanmış kopya kullanılır. Ölçüm her dosyayı baştan sona okur, bu yüzden büyük bir kitaplık biraz zaman alır; yerleşik oynatıcının zaten ölçtüğü şarkılar yeniden ölçülmez.',
+    replaygainAddButton: 'ReplayGain etiketleri ekle',
+    lyricsPlainOnly:
+      'Yalnızca senkronize olmayan sözler: {count} — bulunduğunda senkronize olanlarla değiştirilir',
+    lyricsOutcome:
+      'Eklenen sözler: {added} · Bulunamayan: {notFound} · Başarısız: {failed}',
     completed: 'İyileştirildi',
     skipped: 'Yapacak bir şey yok',
     failed: 'Başarısız',
@@ -509,7 +1187,323 @@ export default {
     stageArtwork: 'Kapak aranıyor',
     stageLyrics: 'Şarkı sözü aranıyor',
     stageWriting: 'Dosya yazılıyor',
+    stageFingerprint: 'Parmak izi çıkarılıyor',
+    stageMeasuring: 'Ses yüksekliği ölçülüyor',
+    music_video_lookup: 'Müzik videolarını ara',
+    music_video_lookupHint:
+      'Müzik videosu olmayan her şarkı için YouTube Music’te bir video arar ve bulduklarını listeler. Hiçbir şey indirilmez.',
+    music_video: 'Müzik videolarını indir',
+    music_videoHint:
+      'Bulunan müzik videolarını, her birini kendi şarkısının yanına kaydeder.',
+    videoQuickTitle: 'Eski şarkılar için müzik videoları',
+    videoQuickHint:
+      '“Müzik videolarını indir” açıldığında zaten kitaplıkta olan şarkıların videosu yoktur. Bu, iki adımda tamamlanır. Önce videosu olmayan her şarkı için YouTube Music’te bir müzik videosu aranır ve bulunanlar listelenir: hiçbir şey indirilmez. Sonra hangilerinin kaydedileceğini seçersiniz ya da hepsini kaydedersiniz. Bir video bir şarkıdan çok daha fazla yer kaplar; bu yüzden boş alan Ayarlar → İndirmeler ve dosyalar bölümündeki sınırın altına düştüğünde veya YouTube reddettiğinde indirme kendiliğinden duraklar; sorun çözülünce devam ettirin.',
+    videoLookupButton: 'Müzik videolarını ara (hiçbir şey indirmez)',
+    videoReviewButton: 'Videoları seç',
+    videoDownloadAll: 'Tümünü indir ({count})',
+    videoFound: 'Bulundu, henüz indirilmedi: {count}',
+    videoDialogTitle: 'Bulunan müzik videoları',
+    videoDialogHint:
+      'Bunların hiçbiri henüz indirilmedi. Videosunu istediğiniz şarkıları işaretleyin; her biri kendi şarkısının yanına kaydedilir. Birden çok şarkı için bulunan bir video yalnızca bir kez indirilir.',
+    videoFilter: 'Şarkıya, sanatçıya veya videoya göre filtrele',
+    videoSelectAll: 'Tümünü seç ({count})',
+    videoSelected: 'Seçilen: {count}',
+    videoDownloads: {
+      one: '{count} indirme',
+      other: '{count} indirme',
+    },
+    videoForSongs: {
+      one: '{count} şarkı için',
+      other: '{count} şarkı için',
+    },
+    videoPickGroup: '“{name}” içeren tüm şarkılar',
+    videoNoMatches: 'Listede eşleşen video yok.',
+    videoNone: 'Liste boş.',
+    videoWatch: '“{name}” videosunu YouTube’da aç',
+    videoShowMore: '{count} tane daha göster',
+    videoTooMany:
+      'Bir seferde en fazla {max} şarkı. Bazılarının işaretini kaldırın veya “Tümünü indir”i kullanın.',
+    videoDiscard: 'Listeden kaldır',
+    videoDownloadSelected: 'Seçilenleri indir ({count})',
+    videoLookupWorking: 'Müzik videoları aranıyor',
+    videoLookupPaused: 'Arama duraklatıldı',
+    videoLookupDone: 'Arama bitti',
+    videoLookupCancelled: 'Arama durduruldu',
+    videoLookupFound: 'Bulundu',
+    videoLookupNone: 'Video yok',
+    videoLookupNote:
+      'Burada hiçbir şey indirilmez veya değiştirilmez: arama yalnızca bulduğu videoları listeler. Hangilerinin indirileceğini sonra siz seçersiniz.',
+    videoLyric: 'Şarkı sözü videosu',
+    videoArtistsNote:
+      'Yalnızca Ayarlar → İndirmeler ve dosyalar → Müzik videoları altında belirtilen sanatçıların şarkıları aranır.',
+    stageVideoLookup: 'Müzik videosu aranıyor',
+    stageVideoDownload: 'Müzik videosu indiriliyor',
     loadFailed: 'Kitaplık iyileştirmesi yüklenemedi',
+  },
+  stats: {
+    title: 'İstatistikler',
+    subtitle: 'Ne dinlediğiniz ve ne indirdiğiniz.',
+    allTime: 'Tüm zamanlar',
+    loading: 'İstatistikleriniz yükleniyor',
+    loadFailed: 'İstatistikleriniz yüklenemedi.',
+    startsNowTitle: 'Dinleme istatistikleriniz şimdi başlıyor',
+    startsNowBody:
+      'Downtify daha önce hangi şarkıları çaldığınızı saklamıyordu, bu yüzden çalmalar bundan sonra sayılır: bir şarkı, yarısı (ya da dört dakikası) çalındığında sayılır. İndirmeleriniz en baştan sayılır.',
+    tilePlays: 'Çalma',
+    tileTime: 'Dinleme süresi',
+    tileSongs: 'Şarkılar',
+    tileArtists: 'Sanatçılar',
+    tileDownloads: 'İndirilen',
+    downloadsTileHint: 'Hâlâ kitaplıkta olan şarkılar',
+    tileDisk: 'Disk alanı',
+    diskTileHint: 'İndirmelerinizin kapladığı',
+    activityTitle: 'Zaman içinde',
+    playsRow: 'Çalma',
+    downloadsRow: 'İndirilen şarkılar',
+    perDay: 'Günlük',
+    perWeek: 'Haftalık',
+    perMonth: 'Aylık',
+    topArtists: 'En çok dinlenen sanatçılar',
+    topTracks: 'En çok dinlenen şarkılar',
+    topAlbums: 'En çok dinlenen albümler',
+    noPlays: 'Bu dönemde hiçbir şey çalınmadı.',
+    genresTitle: 'Türler',
+    genresHint: 'Çalmalarınız, her şarkının tür etiketine göre.',
+    noGenres: 'Çalınan şarkıların hiçbirinde tür etiketi yok.',
+    otherGenres: { one: '{count} tür daha', other: '{count} tür daha' },
+    noGenre: {
+      one: 'Türü olmayan {count} çalma',
+      other: 'Türü olmayan {count} çalma',
+    },
+    downloadsTitle: 'İndirmeleriniz',
+    downloadsHint:
+      'Bu dönemde indirdiğiniz ve hâlâ kitaplıkta olan şarkılar, sanatçıya göre.',
+    noDownloads: 'Bu dönemde hiçbir şey indirilmedi.',
+    plays: { one: '{count} çalma', other: '{count} çalma' },
+    songs: { one: '{count} şarkı', other: '{count} şarkı' },
+    trackedSince:
+      'Çalmalar {date} tarihinden beri sayılıyor. İstatistiklerinizi yalnızca siz görürsünüz.',
+    clear: 'İstatistikleri temizle',
+    clearTitle: 'İstatistikleriniz temizlensin mi?',
+    clearBody:
+      "Çaldığınız şarkılar unutulur ve dinleme istatistikleriniz sıfırdan başlar. İndirmeleriniz ve Keşfet'in dinleme geçmişi olduğu gibi kalır.",
+    cleared: 'İstatistikler temizlendi',
+    clearFailed: 'İstatistikleriniz temizlenemedi.',
+  },
+  yearRecap: {
+    title: 'Müzikle geçen yılınız',
+    cardTitle: 'Müzikle {year} yılınız',
+    cardBody:
+      'En çok dinlediğiniz sanatçılar, şarkılar ve türler, ve ne kadar dinlediğiniz.',
+    subtitle: '{from} ile {to} arasındaki çalmalarınız.',
+    year: 'Yıl',
+    share: 'Paylaş',
+    loading: 'Müzik yılınız yükleniyor',
+    loadFailed: 'Müzik yılınız yüklenemedi.',
+    since: '{date} itibarıyla',
+    sinceBody:
+      'Downtify çaldığınız şarkıları {date} tarihinden itibaren saymaya başladı, bu yüzden yılınız oradan başlıyor.',
+    emptyTitle: '{year} yılında çalma yok',
+    emptyBody: 'Bir şarkı, yarısı (veya dört dakikası) çalındığında sayılır.',
+    minutesListened: 'Dinlenen dakika',
+    listeningTime: '{time} müzik',
+    tileAlbums: 'Albümler',
+    topArtist: 'En çok dinlenen sanatçı',
+    topGenre: 'En çok dinlenen tür',
+    topGenres: 'En çok dinlenen türler',
+    monthsTitle: 'Ay ay',
+    biggestMonth: 'En yoğun ay',
+    busiestDay: 'En yoğun gün',
+    firstSong: 'Yılın ilk şarkısı',
+    streak: 'En uzun seri',
+    streakDays: {
+      one: 'Üst üste {count} gün',
+      other: 'Üst üste {count} gün',
+    },
+    newArtists: 'Sizin için yeni',
+    newArtistsBody: {
+      one: 'sanatçıyı ilk kez dinlediniz',
+      other: 'sanatçıyı ilk kez dinlediniz',
+    },
+    noNewArtists: 'Bu yıl sizin için yeni bir sanatçı olmadı.',
+    privateNote:
+      'Bu sayfayı yalnızca siz görürsünüz. Paylaşım görseli tarayıcınızda oluşturulur.',
+    shareTitle: 'Yılınızı paylaşın',
+    shareBody:
+      'Görsel burada, tarayıcınızda oluşturulur: siz paylaşmadıkça hiçbir yere gönderilmez.',
+    formatStory: 'Hikâye',
+    formatSquare: 'Kare',
+    saveImage: 'Görseli kaydet',
+    making: 'Görseliniz oluşturuluyor',
+    makeFailed: 'Görsel oluşturulamadı.',
+    shareFailed: 'Görsel paylaşılamadı.',
+    cardHeading: 'Müzikle {year} yılım',
+    cardMinutes: 'dakika dinlendi',
+    imageAlt: 'Müzikle {year} yılınız, görsel olarak',
+  },
+  usage: {
+    title: 'Depolama ve kullanım',
+    subtitle:
+      'Kitaplığın ne kadar büyük olduğu, ne hızla büyüdüğü ve nereden geldiği.',
+    adminOnly: 'Bunu yalnızca yöneticiler görebilir',
+    adminOnlyHint:
+      'Depolama rakamlarını bu sunucunun bir yöneticisinden isteyin.',
+    loadFailed: 'Depolama rakamları yüklenemedi.',
+    tileLibrary: 'Kitaplık',
+    tileAdded: {
+      one: 'Son gün eklenen',
+      other: '{count} günde eklenen',
+    },
+    tileGrowth: 'Net değişim',
+    tileFree: 'Boş alan',
+    tileDownloads: 'İndirilen',
+    tileCleanup: 'Boşaltılabilir',
+    songs: {
+      one: '{count} şarkı',
+      other: '{count} şarkı',
+    },
+    files: {
+      one: '{count} dosya',
+      other: '{count} dosya',
+    },
+    perWeekRate: 'Haftada {size}',
+    ofTotal: '{total} içinden',
+    daysLeft: {
+      one: '{total} içinden · bu hızla yaklaşık {count} günde dolar',
+      other: '{total} içinden · bu hızla yaklaşık {count} günde dolar',
+    },
+    downloadsShort: '{skipped} atlandı · {failed} başarısız',
+    growthTitle: 'Kitaplık boyutu',
+    growthHint: 'Her günün sonunda kitaplık, slskd çalışma kopyaları hariç.',
+    estimated: 'Dosya tarihlerinden tahmin edildi',
+    estimatedNote:
+      '{date} öncesinde boyut, hâlâ kitaplıkta olan şarkıların tarihlerinden tahmin edilir; o zamandan beri silinen şarkılar dahil değildir.',
+    allEstimatedNote:
+      'Downtify bundan sonra kitaplık boyutunu her saat not eder. Önceki günler, hâlâ kitaplıkta olan şarkıların tarihlerinden tahmin edilir.',
+    addedPerDay: 'Günlük eklenen',
+    addedPerWeek: 'Haftalık eklenen',
+    sourcesTitle: 'Kaynağa göre',
+    sourcesHint: {
+      one: 'Sesin nereden geldiği ve her kaynağın son gün ne eklediği.',
+      other:
+        'Sesin nereden geldiği ve her kaynağın son {count} günde ne eklediği.',
+    },
+    addedInPeriod: {
+      one: '+{size} · dönemde {count} şarkı',
+      other: '+{size} · dönemde {count} şarkı',
+    },
+    emptyLibrary: 'Kitaplık boş.',
+    whereTitle: 'Nerede saklandığı',
+    byLocation: 'Klasör',
+    byFormat: 'Biçim',
+    location: {
+      downloads: 'İndirilenler klasörü',
+      slskd: 'slskd klasörü',
+      folders: 'Ek müzik klasörleri',
+    },
+    unknown: 'Bilinmiyor',
+    downloadsTitle: 'İndirmeler',
+    downloadsHint: {
+      one: 'Kuyruktan ve Çalma Listesi İzleyicisinden yapılan indirmelerin son gün nasıl sonuçlandığı. Her deneme sayılır.',
+      other:
+        'Kuyruktan ve Çalma Listesi İzleyicisinden yapılan indirmelerin son {count} günde nasıl sonuçlandığı. Her deneme sayılır.',
+    },
+    outcome: {
+      completed: 'Tamamlandı',
+      skipped: 'Atlandı',
+      failed: 'Başarısız',
+    },
+    perDay: 'Günlük',
+    perWeek: 'Haftalık',
+    downloadedBySource: 'Kaynağa göre indirilen · {size}',
+    noDownloads: 'Bu dönemde hiçbir şey indirilmedi.',
+    logEmptyNote:
+      'Henüz hiçbir indirme sayılmadı: Downtify bunları bu sürümden itibaren sayar.',
+    logSinceNote: 'İndirmeler {date} tarihinden beri sayılıyor.',
+    cleanupTitle: 'Temizlenebilir',
+    cleanupHint:
+      'Downtify’ın gereksiz ya da artakalan olarak tanıyabildiği alan. Buradan hiçbir şey silinmez.',
+    duplicatesTitle: 'Yinelenen şarkılar',
+    duplicatesHint:
+      '{exact} aynı dosya olarak iki kez saklanmış, {likely} büyük olasılıkla başka bir kaynaktan gelen aynı şarkı. Boyut, yalnızca en büyük kopyayı tutmanın boşaltacağı alandır.',
+    duplicateKind: {
+      exact: 'Aynı dosya',
+      likely: 'Büyük olasılıkla aynı şarkı',
+    },
+    workingTitle: 'slskd çalışma kopyaları',
+    workingHint:
+      'Downtify kitaplığa kopyaladıktan sonra slskd klasöründe kalan Soulseek aktarımları.',
+    workingInPlace:
+      'slskd dosyaları yerinde bırakılıyor, yani slskd klasörü kitaplığın bir parçası.',
+    leftoversTitle: 'Artakalan geçici dosyalar',
+    leftoversHint: 'Bir saatten eski yarım kalmış indirmeler ve dönüştürmeler.',
+    orphansTitle: 'Sahipsiz yan dosyalar',
+    orphansHint:
+      'Şarkıları artık olmayan şarkı sözü dosyaları ve albüm kapakları.',
+    foldersTitle: 'Klasörler',
+    foldersHint: 'Downtify’ın yazdığı klasörlerdeki her şey, türüne göre.',
+    rescan: 'Yeniden tara',
+    scanFailed: 'Klasörler taranamadı.',
+    scanning: 'Klasörler taranıyor…',
+    scannedAt: '{when} tarandı, {seconds} sn sürdü',
+    folder: {
+      downloads: 'İndirilenler klasörü',
+      slskd: 'slskd klasörü',
+      lyrics: 'Şarkı sözleri klasörü',
+    },
+    kind: {
+      audio: 'Şarkılar',
+      podcasts: 'Podcast’ler',
+      lyrics: 'Şarkı sözleri',
+      images: 'Görseller',
+      playlists: 'Çalma listeleri',
+      metadata: 'Sanatçı fotoğrafları ve profilleri',
+      temporary: 'Geçici dosyalar',
+      other: 'Diğer',
+    },
+    forecast: {
+      title: 'Disk ne zaman dolacak',
+      hint: 'Yukarıda hangi dönem seçilmiş olursa olsun, son {weeks} haftanın büyümesinden hesaplanır.',
+      fullIn: 'Yaklaşık {span} sonra dolu',
+      beyond: 'On yıldan uzun süre dolmaz',
+      notGrowing: 'Disk dolmuyor',
+      notGrowingHint:
+        'Kitaplık son zamanlarda her zamanki hızında büyümedi, bu yüzden verilecek bir tarih yok.',
+      backlogTooBig: 'İndirilmeyi bekleyenler sığmayacak',
+      backlogTooBigHint:
+        'Yaklaşık {size} daha indirilecek ve diskte {free} boş alan var.',
+      around: '{date} civarında, şu an {free} boş.',
+      range:
+        'Son iki haftanın hızı sürerse {soonest}, daha yavaş hızda {latest} arasında.',
+      tenYears: 'on yıldan fazla',
+      rough: {
+        one: 'Şimdilik yalnızca {count} günlük geçmiş var, bu yüzden bu kaba bir tahmin.',
+        other:
+          'Şimdilik yalnızca {count} günlük geçmiş var, bu yüzden bu kaba bir tahmin.',
+      },
+      span: {
+        day: { one: '{count} gün', other: '{count} gün' },
+        week: { one: '{count} hafta', other: '{count} hafta' },
+        month: { one: '{count} ay', other: '{count} ay' },
+        year: { one: '{count} yıl', other: '{count} yıl' },
+      },
+      usualPace: 'Her zamanki hız',
+      recentPace: { one: 'Son gün', other: 'Son {count} gün' },
+      stillTitle: 'İndirilecek olanlar',
+      stillHint:
+        'Parça başına {each} ile yaklaşık {size} tutan {songs} parça, önce boş alandan düşülür.',
+      queue: 'Kuyrukta bekleyenler',
+      leftOutTitle: 'Her zamanki hızın dışında tutulanlar',
+      leftOutHint:
+        'Diskin olduğundan çok daha erken dolacakmış gibi görünmesine yol açacak tek seferlik sıçramalar.',
+      firstCheck: '{name}: ilk indirme',
+      busyWeek: 'Yoğun hafta, {from} – {to}',
+      driversTitle: 'Büyümesine neden olanlar',
+      driversHint:
+        'Her takibin ilk indirmesinden sonra eklediği, son {weeks} haftada haftalık ortalama olarak.',
+      moreWatches: { one: '{count} takip daha', other: '{count} takip daha' },
+      otherGrowth: 'Diğer her şey (elle indirmeler, silinenler düşülerek)',
+    },
   },
   album: {
     kicker: 'Albüm',
@@ -517,8 +1511,32 @@ export default {
     moreBy: '{artist} sanatçısından daha fazlası',
     searchMore: 'YouTube Music’te bul',
     delete: 'Albümü sil',
+    markCompilation: 'Çeşitli Sanatçılar olarak işaretle',
+    unmarkCompilation: 'Çeşitli Sanatçılar işaretini kaldır',
+    markedCompilation: 'Albüm Çeşitli Sanatçılar olarak işaretlendi',
+    unmarkedCompilation: 'Albüm artık Çeşitli Sanatçılar değil',
+    compilationPartial: 'Bazı parçalar değiştirilemedi',
+    compilationFailed: 'Albüm değiştirilemedi',
+  },
+  completeAlbum: {
+    menu: 'Albümü tamamla',
+    title: 'Albümü tamamla',
+    body: 'Bu albümde eksik olan parçaları indir. Onaylamadan hiçbir şey indirilmez.',
+    loading: 'Albüm aranıyor…',
+    owned: '{total} parçanın {owned} tanesi kitaplığında',
+    edition: 'Sürüm',
+    complete: 'Zaten tamam: bu sürümün tüm parçaları sende var.',
+    partial:
+      'Bazı sürümler okunamadı. Hepsini görmek için daha sonra yeniden dene.',
+    inLibrary: 'Kitaplığında',
+    download: { one: '{count} parçayı indir', other: '{count} parçayı indir' },
+    notFound: 'Downtify bu albümü bulamadı',
+    notFoundBody:
+      'Ne Deezer’da ne de YouTube Music’te {artist} sanatçısının {album} albümü var. Yine de parçalarını YouTube Music’te arayabilirsin.',
+    failed: 'Bu albüm aranamadı',
   },
   artist: {
+    guest: 'Konuk',
     kicker: 'Sanatçı',
     notFound: 'Sanatçı bulunamadı',
     findMore: 'Daha fazlasını bul',
@@ -585,6 +1603,23 @@ export default {
   },
   playlists: {
     kicker: 'Çalma listesi',
+    diagnostics: {
+      title: 'Çalma listesi tanılaması',
+      check: 'Denetle',
+      refresh: 'Yenile',
+      unavailable: 'Bu çalma listesi için tanılama kullanılamıyor.',
+      items: {
+        spotify_tracks: 'Spotify parçaları',
+        downloaded: 'Downtify tarafından indirildi',
+        physical_files: 'Bulunan dosyalar',
+        track_index: 'TrackIndex eşlemeleri',
+        monitor_history: 'Monitor geçmişi',
+        navidrome_matched: 'Navidrome’da eşleşenler',
+        navidrome_rows: 'Navidrome çalma listesi satırları',
+        missing_files: 'Eksik dosyalar',
+        orphan_files: 'Bağlantısız dosyalar',
+      },
+    },
     notFound: 'Çalma listesi bulunamadı',
     progress: '{total} parçadan {have} tanesi indirildi',
     missingShort: { one: '{count} eksik', other: '{count} eksik' },
@@ -594,6 +1629,21 @@ export default {
     },
     missingHint:
       'Bunlar çalma listesinde var ama kitaplığında yok — başarısız oldukları ya da sonradan eklendikleri için.',
+    heldHint: {
+      one: 'Bunlardan {count} tanesi zaten kitaplığında, başka bir adla ya da başka bir klasörde.',
+      other:
+        'Bunlardan {count} tanesi zaten kitaplığında, başka bir adla ya da başka bir klasörde.',
+    },
+    addFromLibrary: {
+      one: 'Kitaplıktan {count} ekle',
+      other: 'Kitaplıktan {count} ekle',
+    },
+    addedFromLibrary: {
+      one: 'Kitaplığından {count} şarkı eklendi',
+      other: 'Kitaplığından {count} şarkı eklendi',
+    },
+    addedFromLibraryNone:
+      'Hiçbiri eklenecek kadar yakın eşleşmedi: süresi ya da sürümü çalma listesindekinden farklı.',
     showMissing: 'Parçaları göster',
     downloadMissing: {
       one: '{count} eksik parçayı indir',
@@ -620,7 +1670,32 @@ export default {
       other: '{count} şarkı “{name}” listesine eklendi',
     },
     alreadyIn: 'Zaten “{name}” içinde',
+    addedSome: {
+      one: '“{name}” listesine {count} şarkı eklendi, {already} şarkı zaten listede',
+      other:
+        '“{name}” listesine {count} şarkı eklendi, {already} şarkı zaten listede',
+    },
     removedTrack: '“{name}” listesinden çıkarıldı',
+    reorder: 'Yeniden sırala',
+    reorderHint:
+      'Şarkıları sürükle ya da okları kullan, ardından yeni sırayı kaydet.',
+    reorderSave: 'Sırayı kaydet',
+    reordered: 'Sıra kaydedildi',
+    reorderStale:
+      'Bu liste bu arada başka biri tarafından değiştirildi. Yeniden yüklendi: tekrar sırala.',
+    moveUp: 'Yukarı taşı',
+    moveDown: 'Aşağı taşı',
+    moveTop: 'En üste taşı',
+    moveBottom: 'En alta taşı',
+    repeatTitle: 'Zaten bu listede',
+    repeatBody: {
+      one: 'Bu şarkı zaten “{name}” içinde. Yeniden eklensin mi?',
+      other:
+        'Bu şarkılardan {count} tanesi zaten “{name}” içinde. Yeniden eklensin mi?',
+    },
+    repeatConfirm: 'Yine de ekle',
+    repeatCancel: 'Ekleme',
+    inPlaylist: 'Zaten eklendi',
     hideTrack: 'Listeden gizle',
     hiddenTrack: '“{name}” listesinden gizlendi',
     hiddenTitle: {
@@ -642,6 +1717,12 @@ export default {
     nothingYet: 'Henüz indirilen parça yok',
     nothingYetHint: 'Parçalar indirildikçe burada görünür.',
     nothingYetManualHint: 'Kitaplığından şarkı ekle.',
+    uploadCover: 'Kapak yükle',
+    removeCover: 'Kapağı kaldır',
+    coverSaved: 'Çalma listesi kapağı kaydedildi',
+    coverRemoved: 'Çalma listesi kapağı kaldırıldı',
+    coverInvalid: 'JPEG, PNG veya WebP görseli seç.',
+    coverTooLarge: 'Görsel en fazla 10 MiB olmalıdır.',
   },
   track: {
     title: 'Başlık',
@@ -649,19 +1730,94 @@ export default {
     album: 'Albüm',
     trackNumber: 'Parça',
     year: 'Yıl',
+    releaseDate: 'Çıkış tarihi',
     length: 'Süre',
     format: 'Biçim',
     size: 'Boyut',
     added: 'Eklenme',
     file: 'Dosya',
   },
+  handoff: {
+    continueHere: 'Burada devam et',
+    moved: 'Çalma {device} cihazına aktarıldı',
+    failed: 'Bu şarkıya burada devam edilemedi',
+    devices: 'Cihazlar',
+    nothingPlaying: 'Çalan bir şey yok',
+    playing: 'Çalıyor',
+    paused: 'Duraklatıldı',
+    previous: 'Önceki şarkı',
+    next: 'Sonraki şarkı',
+    play: 'Oynat',
+    pause: 'Duraklat',
+    listenThere: 'Orada dinle',
+    playingFrom: '{device} cihazından çalıyor',
+    sentTo: '{device} cihazında çalıyor',
+    commandFailed: '{device} cihazına ulaşılamadı',
+  },
+  sync: {
+    playInSync: 'Eşzamanlı çal',
+    pickDevices: 'Eşzamanlı çalacak cihazları seç',
+    thisDevice: 'Bu cihaz',
+    start: 'Eşzamanlamayı başlat',
+    cancel: 'İptal',
+    leave: 'Eşzamanlamadan ayrıl',
+    stop: 'Eşzamanlamayı durdur',
+    delay: 'Eşzamanlama gecikmesi',
+    delayValue: '{ms} ms',
+    delayHint:
+      'Yalnızca bu cihazı kaydırır. Geç duyulan bir Bluetooth hoparlör için artır.',
+    failed: 'Eşzamanlı çalma başlatılamadı',
+    noSong: 'Bu şarkı burada kitaplığında yok, bu yüzden eşzamanlı çalınamaz',
+    tookOver: '{device} devraldı',
+    join: 'Senkronizasyona katıl',
+    joinPrompt: 'Diğer cihazlarla eşzamanlı çalmak için dokun',
+    joinPromptDevice: '{device} ile eşzamanlı çalmak için dokun',
+    delayLess: 'Senkron gecikmesi: 10 ms daha az',
+    delayMore: 'Senkron gecikmesi: 10 ms daha fazla',
+    latency: 'Ölçülen çıkış gecikmesi: {ms} ms',
+    autoSync: 'Otomatik eşitle',
+    autoSyncHint:
+      'Cihazların varsayılan olarak birbirini izler. Daha fazlasını seçmedikçe ses tek bir cihazdan gelir.',
+    playHere: 'Burada çal',
+    playThere: 'Orada çal',
+    playAll: 'Tüm cihazlarda çal',
+    tapToListen: 'Burada dinlemek için dokun',
+    deviceName: 'Bu cihazın adı',
+    deviceNameHint:
+      'Diğer cihazlar bu cihazı bu adla listeler. Ağın verdiği adı kullanmak için boş bırak.',
+    deviceNamePlaceholder: 'örn. Salon bilgisayarı',
+    settings: 'Ayarlar',
+    soundOn: '{device} cihazında ses',
+    lastSpeaker: 'En az bir cihaz sesi çalmalı',
+    volumeOf: '{device} ses düzeyi',
+    volumeValue: '%{percent}',
+    outputHint:
+      'Yalnızca orada çalmak için bir cihaza dokun. Hoparlör onu ekler veya çıkarır.',
+    ownPlayback: 'Kendi başına çalanlar',
+    alone: 'Eşzamanlı çalmak için Downtify’ı başka bir cihazda aç.',
+  },
   player: {
+    unlockLayout: 'Oynatıcı düzeninin kilidini aç',
+    lockLayout: 'Oynatıcı düzenini kilitle',
+    resetLayout: 'Oynatıcı düzenini sıfırla',
+    resizeTrackSection: 'Parça bilgileri bölümünü yeniden boyutlandır',
+    resizeTransportSection: 'Oynatma kontrolleri bölümünü yeniden boyutlandır',
     nowPlaying: 'Şimdi çalıyor',
     openNowPlaying: 'Şimdi çalanı aç',
+    moreControls: 'Diğer kontroller',
+    closePlayer: 'Oynatıcıyı kapat',
     closeNowPlaying: 'Şimdi çalanı kapat',
     queue: 'Kuyruk',
     upNext: 'Sıradaki',
+    hideUpNext: 'Sıradakileri gizle',
+    showUpNext: 'Sıradakileri göster',
     lyrics: 'Şarkı sözleri',
+    karaoke: 'Karaoke',
+    karaokeWindow: 'Yeni pencerede aç',
+    karaokeWindowBlocked:
+      'Tarayıcı yeni pencereyi engelledi. Downtify için açılır pencerelere izin verip yeniden deneyin.',
+    karaokeWaiting: 'Ana Downtify penceresinden şarkı bekleniyor',
+    fullscreen: 'Tam ekran',
     details: 'Ayrıntılar',
     playing: 'Çalıyor',
     play: 'Çal',
@@ -694,6 +1850,16 @@ export default {
     noLyricsHint:
       'Yeni indirmelerle kaydetmek için Ayarlar’da “Şarkı sözlerini indir”i aç.',
     lyricsNotSynced: 'Bu sözler zamanlı değil.',
+    lyricsTiming: 'Söz zamanlamasını ayarla',
+    lyricsSooner: 'Sözleri daha erken göster',
+    lyricsLater: 'Sözleri daha geç göster',
+    lyricsOffsetValue: '{value} sn',
+    lyricsOffsetHint:
+      'Sözleri şarkıyla eşleşene kadar kaydırın, sonra kaydedin. Diğer oynatıcılar da değişikliği görür.',
+    lyricsOffsetSave: 'Kaydet',
+    lyricsOffsetReset: 'Sıfırla',
+    lyricsOffsetSaved: 'Söz zamanlaması kaydedildi',
+    lyricsOffsetFailed: 'Söz zamanlaması kaydedilemedi',
     cannotPlay: 'Bu dosya çalınamıyor.',
     sleepTimer: 'Uyku zamanlayıcısı',
     sleepMinutes: {
@@ -734,6 +1900,27 @@ export default {
     equalizerError: 'Ekolayzır başlatılamadı. Çalma onsuz devam ediyor.',
   },
   monitor: {
+    select: 'Seç',
+    selectDone: 'Bitti',
+    selectAllShown: 'Gösterilenlerin tümünü seç',
+    selectWatch: '{name} öğesini seç',
+    selectedCount: { one: '{count} seçildi', other: '{count} seçildi' },
+    selectRangeHint: 'Aralık seçmek için Shift+tıklayın',
+    bulkInterval: 'Kontrol sıklığını değiştir…',
+    bulkUpdated: {
+      one: '{count} takip güncellendi',
+      other: '{count} takip güncellendi',
+    },
+    bulkChecking: {
+      one: '{count} takip kontrol ediliyor…',
+      other: '{count} takip kontrol ediliyor…',
+    },
+    bulkStopped: {
+      one: '{count} takip durduruldu',
+      other: '{count} takip durduruldu',
+    },
+    tableColumns: 'Sütunlar',
+    resetTableColumns: 'Sütunları sıfırla',
     releaseTypes: 'İndir',
     releaseTypesAtLeastOne: 'En az bir yayın türü bırakın',
     release: { album: 'Albümler', single: 'Single’lar', ep: 'EP’ler' },
@@ -756,6 +1943,47 @@ export default {
     filterAll: 'Tümü',
     filterPlaylists: 'Çalma listeleri',
     filterArtists: 'Sanatçılar',
+    filterWanted: 'Aranan',
+    wantedSummary: 'Eksik: {releases} {songs}',
+    wantedSongs: { one: '{count} şarkı', other: '{count} şarkı' },
+    wantedReleases: { one: '{count} yayında', other: '{count} yayında' },
+    wantedUpcoming: '{count} duyuruldu',
+    wantedUnchecked: {
+      one: '{count} yayın henüz kontrol edilmedi',
+      other: '{count} yayın henüz kontrol edilmedi',
+    },
+    wantedCheckAll: 'Tüm sanatçıları kontrol et',
+    wantedDownloadAll: 'Eksiklerin hepsini indir',
+    wantedConfirmTitle: {
+      one: '{count} eksik şarkı indirilsin mi?',
+      other: '{count} eksik şarkı indirilsin mi?',
+    },
+    wantedConfirmUnchecked: {
+      one: 'Ayrıca henüz kontrol edilmeyen {count} yayındaki eksikler de indirilir. Kesin sayı için önce tüm sanatçıları kontrol et.',
+      other:
+        'Ayrıca henüz kontrol edilmeyen {count} yayındaki eksikler de indirilir. Kesin sayı için önce tüm sanatçıları kontrol et.',
+    },
+    wantedConfirmBody:
+      'Eksik şarkılar sanatçı sanatçı, sırayla indirilir. Kuyruk sayfasından takip edebilirsin.',
+    wantedStop: 'Durdur',
+    wantedChecking: 'Kontrol ediliyor {done}/{total}: {name}',
+    wantedDownloading: 'İndiriliyor {done}/{total}: {name}',
+    wantedFinished: {
+      one: 'Bitti: {count} sanatçı',
+      other: 'Bitti: {count} sanatçı',
+    },
+    wantedFailed: { one: '{count} başarısız', other: '{count} başarısız' },
+    wantedSkipped: { one: '{count} atlandı', other: '{count} atlandı' },
+    wantedStopped: 'Durduruldu',
+    wantedStoppingDownload: '{name} sonrasında durduruluyor…',
+    wantedStoppingCheck: 'Durduruluyor…',
+    wantedBusy: 'Tümünü kontrol etme veya tümünü indirme zaten çalışıyor.',
+    wantedNotChecked: 'Henüz kontrol edilmedi: {names}',
+    wantedMore: { one: 've {count} tane daha', other: 've {count} tane daha' },
+    wantedUncheckedBadge: 'Henüz kontrol edilmedi',
+    wantedEmpty: 'Eksik yok: takip ettiğin tüm sanatçılar tam.',
+    wantedSearch: 'Sanatçı veya yayın ara',
+    wantedAllTypes: 'Tüm türler',
     filterPaused: 'Duraklatılmış',
     sortAdded: 'Eklenme tarihi',
     sortName: 'Ad',
@@ -776,6 +2004,14 @@ export default {
     pause: 'Duraklat',
     resume: 'Sürdür',
     stop: 'İzlemeyi bırak',
+    watched: 'İzleniyor',
+    personalMixTitle: "Tek bir dinleyici için yapılmış bir Spotify mix'i",
+    personalMixBody:
+      "Daily Mix'ler, Haftalık Keşif, Yeni Çıkanlar Radarı ve Spotify'ın diğer “senin için” çalma listeleri şarkılarını yalnızca oturum açmış olarak sana gösterir. Downtify Spotify'ı hesapsız okur, bu yüzden Spotify'ın oturum açmamış birine gösterdiği sürümü alır; bu sürümde çoğu zaman tamamen farklı şarkılar olur. Kendi sürümünü korumak için şarkıları Spotify'da kendi çalma listene kopyala ve onu kullan.",
+    personalMixWatch: 'Yine de izle',
+    personalMixBadge: 'Kişisel mix',
+    companionQueued:
+      'Spotify yardımcısı sıradaki olarak "{name}" mixini okuyacak, sonra kontrol edilecek',
     openSource: 'Orijinali aç',
     everyMinutes: { one: 'Her dakika', other: 'Her {count} dakikada' },
     everyHours: { one: 'Her saat', other: 'Her {count} saatte' },
@@ -785,9 +2021,22 @@ export default {
     urlLabelPlaylist: 'Çalma listesi bağlantısı',
     urlLabelArtist: 'Sanatçı bağlantısı',
     urlPlaceholderPlaylist:
-      'Spotify veya YouTube Music çalma listesi bağlantısı yapıştır',
-    urlPlaceholderArtist:
-      'Spotify veya YouTube Music sanatçı bağlantısı yapıştır',
+      'Spotify, Deezer veya YouTube Music çalma listesi bağlantısı yapıştır',
+    urlPlaceholderArtist: 'Sanatçı bağlantısı yapıştır ya da bir ad yaz',
+    searchArtists: 'Ara',
+    searchArtistsFor: '“{name}” adlı sanatçılar',
+    searchArtistsHelp:
+      'Fotoğrafa bakın, emin değilseniz profili açın, sonra doğru olanı takip edin.',
+    userLinkTitle:
+      'Bu bir Spotify kullanıcı bağlantısı, sanatçı bağlantısı değil',
+    userLinkBody:
+      'open.spotify.com/user/… bir dinleyicinin hesabıdır: birinin oluşturduğu çalma listeleri, bir sanatçının müziği değil. Downtify bunu izleyemez. Bir sanatçının yayınları, Spotify’da müziği olan her sanatçının sahip olduğu sanatçı sayfasındadır: open.spotify.com/artist/…',
+    userLinkYours: 'Bağlantınız',
+    userLinkArtist: 'Sanatçı bağlantısı',
+    userLinkHint:
+      'Bunun yerine sanatçının adını arayın ve fotoğrafından seçin.',
+    userLinkBack: 'Hayır, geri dön',
+    userLinkSearch: 'Sanatçıyı bul',
     watchPlaylist: 'Çalma listesini izle',
     watchArtist: 'Sanatçıyı izle',
     explainerPlaylists:
@@ -833,10 +2082,333 @@ export default {
     save: 'Kaydet',
     saved: 'İzleme güncellendi',
     retargeted: 'Artık {name} izleniyor',
+    filterCantRead: 'Okunamıyor',
+    cantRead: 'Okunamıyor',
+    cantReadLine:
+      '{reason}. Son {count} kontrol başarısız oldu, bu yüzden bu takip yeniden okunabilene kadar yeni parça almıyor.',
+    cantReadTitle:
+      '{reason}. Art arda {count} kontrol başarısız oldu (ilki {when}); takip okunabilene kadar yeni parça almıyor. Hata: {error}',
+  },
+  artistReleases: {
+    title: 'Yayınlar',
+    hint: 'YouTube Music, Deezer ve MusicBrainz’in son kontrolde bu sanatçı için listelediği her şey ve kitaplığınızda her birinden ne olduğu. Türü izlenmese bile indirmek için bir yayını açın, indirmeyi durdurmak için kapatın (mevcut olan kalır).',
+    empty: 'Henüz yayın yok',
+    emptyHint: 'Bir sonraki kontrolden sonra görünürler.',
+    summary: '{complete} tamam · {partly} kısmen · {missing} henüz boş',
+    kinds: 'MusicBrainz’den şunları da indir',
+    kindsHint:
+      'Yalnızca MusicBrainz’in ayırt ettiği yayın türleri. Mixtape’ler ve film müzikleri sanatçının kendi müziğidir; canlı albümler, derlemeler ve remiksler çoğunlukla onu tekrarlar. Yalnızca bu sanatçı için.',
+    byYou: 'sizin seçiminiz',
+    switch: '{name} indir',
+    switchedOn: '{name} açıldı',
+    switchedOff: '{name} kapatıldı',
+    noneHere: 'Burada bir şey yok.',
+    check: 'Elimde ne var, kontrol et',
+    checking: 'Parça listeleri okunuyor: {done} / {total}…',
+    checkDone: 'Bitti: {count} parça listesi okundu, {failed} başarısız',
+    checkHint:
+      'Her yayının parça listesini okur ve tüm kitaplığınızla karşılaştırır; böylece takipten önce sahip olduğunuz albümler de sayılır. Hiçbir şey indirilmez. Büyük bir sanatçıda yavaştır: MusicBrainz saniyede bir isteğe izin verir.',
+    tracks: '{name} parçaları',
+    tracksNotRead:
+      'Parça listesi henüz okunmadı: Elimde ne var, kontrol et düğmesine basın.',
+    trackHave: 'Kitaplığınızda',
+    trackMissing: 'Eksik',
+    downloadMissing: 'Eksikleri indir',
+    downloadMissingCount: '{count} eksiği indir',
+    missingTitle: 'Eksikler indirilsin mi?',
+    missingBody: {
+      one: 'Eksik şarkılar: {tracks}, takibin indirdiği {count} yayından. Kitaplığınızda zaten olan şarkılar yeniden indirilmez, bağlanır.',
+      other:
+        'Eksik şarkılar: {tracks}, takibin indirdiği {count} yayından. Kitaplığınızda zaten olan şarkılar yeniden indirilmez, bağlanır.',
+    },
+    missingBodyUnread: {
+      one: 'Eksik şarkılar: {tracks}, takibin indirdiği {count} yayından ve parça listesi henüz okunmamış yayınlardan ({unread}). Kitaplığınızda zaten olan şarkılar yeniden indirilmez, bağlanır.',
+      other:
+        'Eksik şarkılar: {tracks}, takibin indirdiği {count} yayından ve parça listesi henüz okunmamış yayınlardan ({unread}). Kitaplığınızda zaten olan şarkılar yeniden indirilmez, bağlanır.',
+    },
+    missingConfirm: 'İndir',
+    missingStarted: 'Eksikler indiriliyor: kuyrukta takip edin',
+    busy: 'Bu sanatçı şu an kontrol ediliyor: kuyrukta takip edin.',
+    missingHint:
+      'Eksikleri indir, açık olan her yayını gezer ve sizde olmayan şarkıları indirir; dahil etmek için önce yayını açın.',
+    kind: {
+      mixtape: 'Mixtape’ler',
+      soundtrack: 'Film müzikleri',
+      live: 'Canlı albümler',
+      compilation: 'Derlemeler',
+      remix: 'Remiksler',
+      'dj-mix': 'DJ miksleri',
+      demo: 'Demolar',
+    },
+    section: {
+      album: 'Albümler',
+      mixtape: 'Mixtape’ler',
+      ep: 'EP’ler',
+      single: 'Single’lar',
+      other: 'Canlı, derleme ve remiks',
+    },
+    filter: {
+      all: 'Tümü',
+      missing: 'İndirilecek',
+      upcoming: 'Yakında',
+      partly: 'Kısmen',
+      complete: 'Tamam',
+      not_watched: 'İzlenmeyen',
+      off: 'Kapalı',
+      not_own: 'Konuk katılımlar',
+    },
+    state: {
+      complete: 'Tamam · {have}/{total}',
+      partly: 'Kısmen · {have}/{total}',
+      missing: 'İndirilecek',
+      upcoming: '{date} çıkıyor',
+      upcomingNoDate: 'Yakında',
+      skipped: 'İzlemeden önce çıktı',
+      not_watched: 'İzlenmiyor',
+      off: 'Kapalı',
+      not_own: 'Konuk katılım veya bootleg',
+    },
+  },
+  reconcile: {
+    heldTitle: 'İndirilen {count} şarkı kütüphane klasörlerinde yok',
+    heldBody:
+      'Bu, izlemelerin indirdiği {checked} şarkının büyük bir kısmı; bu yüzden Downtify onları unutmadı: bir müzik klasörü bağlı veya erişilebilir olmayabilir. Siz karar verene kadar hiçbir şey yeniden indirilmez. Klasör geri gelirse bu, bir sonraki saatlik kontrolde kaybolur.',
+    heldSample: 'İlk {count} şarkıyı göster',
+    forget: 'Unut',
+    forgetTitle: 'Eksik {count} şarkı unutulsun mu?',
+    forgetBody:
+      'İzlemeleri onları bir sonraki kontrolde yeniden indirir. Bunu yalnızca dosyalar gerçekten gittiyse yapın, bir klasör sadece çevrimdışıysa değil.',
+    forgotten: 'Unutuldu: {count}. İzlemeleri onları yeniden indirecek.',
+    failed: "Olmadı. Downtify'a hâlâ erişilebiliyor mu?",
+    removedTitle: 'Dosyası kaybolduğu için unutulan şarkılar ({count})',
+    removedBody:
+      'Downtify saatte bir, izlemelerin indirdiği şarkıları kontrol eder. Dosyası hiçbir kütüphane klasöründe bulunmayan şarkı unutulur ve izlemesi onu bir sonraki kontrolde yeniden indirir.',
+    clear: 'Listeyi temizle',
+  },
+  watchProgress: {
+    title: 'İndirme ilerlemesi',
+    titleArtists: 'İzlenen sanatçılar: indirme ilerlemesi',
+    titlePlaylists: 'İzlenen çalma listeleri: indirme ilerlemesi',
+    colProgress: 'İlerleme',
+    done: 'İndirildi',
+    toGo: 'Kalan',
+    failed: 'Başarısız',
+    summary:
+      '{total} şarkının {done} tanesi indirildi · {watches} izlemeden {complete} tanesi tamamlandı',
+    tooltip:
+      '{total} şarkının {done} tanesi indirildi · {toGo} kalan · {failed} başarısız',
+    failedShort: '{count} başarısız',
+    failedHint:
+      'Hiçbir kaynakta bu şarkılar henüz yoktu. İzlemeler bunları daha sonra yeniden dener; şimdi denemek için kuyruktaki Hâlâ eksik listesini açın.',
+    unread: 'Henüz sayılmayan yayınlar: {count}',
+    unreadHint:
+      'Parça listeleri henüz okunmadı, bu yüzden toplam artabilir. Aranan sekmesindeki Tüm sanatçıları kontrol et, hiçbir şey indirmeden bunları okur.',
+    repeats: 'Birden fazla kez indirilen şarkılar: {count}',
+    repeatsHint:
+      'Birkaç tane normaldir (silinip yeniden indirilen bir dosya). Tek bir izlemede çok sayıda olması, aynı şarkıları tekrar tekrar indirdiği anlamına gelebilir.',
+    filterFailing: 'Başarısız şarkılar',
+    sortProgress: 'İlerleme',
+    sortFailed: 'Başarısız şarkılar',
+    loadFailed: 'İlerleme yüklenemedi.',
+  },
+  watchStats: {
+    colActivity: 'Etkinlik',
+    colStorage: 'Depolama',
+    period: 'Dönem',
+    days: { one: '{count} gün', other: '{count} gün' },
+    totalNew: { one: 'Son günde yeni', other: '{count} günde yeni' },
+    totalSongs: 'İzlemelerden gelen şarkılar',
+    totalSize: 'Diskte',
+    totalShared: 'Birden fazla izlemede',
+    statsFailed: 'İstatistikler yüklenemedi.',
+    rateWeekShort: '{rate}/hafta',
+    sharedShort: '+{count} ortak',
+    activityTooltip:
+      'Son {count} günde {added} yeni · haftada {rate} · {trend}',
+    storageTooltip:
+      '{unique} yalnızca bu izlemede · {shared} diğer izlemelerle ortak',
+    sortActivity: 'Son etkinlik',
+    sortRate: 'Ortalama hız',
+    sortGrowth: 'Depolama artışı',
+    sortStorage: 'Kendine ait depolama',
+    sortContributed: 'İndirilen şarkılar',
+    details: 'Etkinlik ve şarkılar',
+    openInLibrary: 'Kitaplıkta aç',
+    notFound: 'İzleme bulunamadı',
+    notFoundHint: 'Kaldırılmış ya da başka bir hesaba ait olabilir.',
+    since: '{date} tarihinden beri izleniyor',
+    tileSongs: 'Diskteki şarkılar',
+    tileDownloaded: 'Kendisi indirdi',
+    tileLinked: 'Zaten kitaplıkta',
+    tileUnique: 'Yalnızca bu izlemede',
+    tileUniqueHint: {
+      one: 'Başka hiçbir izlemede olmayan {count} şarkı',
+      other: 'Başka hiçbir izlemede olmayan {count} şarkı',
+    },
+    tileShared: 'Ortak',
+    tileSharedHint: '{size}, diğer izlemelerde de var, bir kez saklanır',
+    tileFailing: 'Başarısız',
+    unknownNote: {
+      one: '{count} şarkı, Downtify şarkıların bir izlemeye nasıl girdiğini kaydetmeden önce eklendi.',
+      other:
+        '{count} şarkı, Downtify şarkıların bir izlemeye nasıl girdiğini kaydetmeden önce eklendi.',
+    },
+    missingNote: {
+      one: 'Bu izlemenin kaydettiği {count} şarkı artık diskte değil.',
+      other: 'Bu izlemenin kaydettiği {count} şarkı artık diskte değil.',
+    },
+    activityTitle: 'Etkinlik',
+    activityHint:
+      'Eklediği yeni şarkılar: kitaplığında zaten olanlar ve ilk kontrolüyle gelenler hariç.',
+    newSongsLabel: { one: 'yeni şarkı eklendi', other: 'yeni şarkı eklendi' },
+    rateDay: 'Günde',
+    rateWeek: 'Haftada',
+    rateMonth: 'Ayda',
+    trendUp: 'Son zamanlarda daha çok ekliyor',
+    trendDown: 'Son zamanlarda daha az ekliyor',
+    trendSteady: 'Sabit hız',
+    trendIdle: 'Son zamanlarda yeni bir şey yok',
+    trendNew: 'Söylemek için çok yeni',
+    periodGrowth: '{size} yeni ses',
+    periodLinked: {
+      one: '{count} tanesi daha zaten kitaplığındaydı',
+      other: '{count} tanesi daha zaten kitaplığındaydı',
+    },
+    periodInitial: {
+      one: '{count} tanesi ilk kontrolle geldi',
+      other: '{count} tanesi ilk kontrolle geldi',
+    },
+    periodUnknown: {
+      one: 'Bunlardan {count} tanesi, Downtify nasıl geldiğini kaydetmeden önce kaydedildi',
+      other:
+        'Bunlardan {count} tanesi, Downtify nasıl geldiğini kaydetmeden önce kaydedildi',
+    },
+    barsPerDay: 'Günlük yeni şarkılar',
+    barsPerWeek: 'Haftalık yeni şarkılar',
+    providersTitle: 'Sesin geldiği yer',
+    failuresTitle: {
+      one: '{count} şarkı başarısız olmaya devam ediyor',
+      other: '{count} şarkı başarısız olmaya devam ediyor',
+    },
+    failuresClear: 'Temizle',
+    failuresClearHint:
+      'Bir ayarı değiştirdikten sonra Temizle listeyi baştan başlatır; hâlâ başarısız olan şarkılar bir sonraki kontrolde geri gelir.',
+    attempts: { one: '{count} deneme', other: '{count} deneme' },
+    lastTried: 'son deneme {when}',
+    songsTitle: 'Bu izlemeden gelen şarkılar',
+    songsHint:
+      'En yeniler önce, o zamandan beri listeden çıkan şarkılar dahil. Çalmak, bir listeye eklemek ya da silmek için bazılarını seç.',
+    filter: {
+      all: 'Tümü',
+      recent: { one: 'Son gün', other: 'Son {count} gün' },
+      downloaded: 'Kendisi indirdi',
+      linked: 'Zaten kitaplıkta',
+      unknown: 'Kayıttan önce',
+    },
+    noSongs: 'Diskte bu izlemeden şarkı yok',
+    noSongsHint:
+      'Bir kontrol onları indirdiğinde ya da kitaplığında bulduğunda burada görünürler.',
+    nextTry: 'sonraki deneme {when}',
+    nextTryNextCheck: 'sonraki kontrolde yeniden denenir',
+  },
+  songDetails: {
+    menu: 'Şarkı ayrıntıları',
+    title: 'Şarkı ayrıntıları',
+    body: "Downtify'ın bu dosya hakkında kaydettikleri ve dosyanın Navidrome'da nasıl eşleştiği.",
+    failed: "Ayrıntılar yüklenemedi. Downtify'a hâlâ erişilebiliyor mu?",
+    fileTitle: 'Dosya',
+    stored: 'Kayıtlı adı',
+    onDisk: 'Sunucuda',
+    missing: 'Dosya eksik',
+    size: 'Boyut',
+    modified: 'Değiştirildi',
+    tagsTitle: 'Dosyadaki etiketler',
+    tag: {
+      title: 'Başlık',
+      artists: 'Sanatçılar',
+      album: 'Albüm',
+      album_artist: 'Albüm sanatçısı',
+      track_number: 'Parça',
+      year: 'Yıl',
+      duration: 'Süre',
+      isrc: 'ISRC',
+    },
+    savedTitle: "Downtify'ın kaydettikleri",
+    spotify: 'Spotify parçası',
+    provider: 'İndirildiği yer',
+    watches: 'İzlemeler',
+    watchCount: { one: '{count} izlemede', other: '{count} izlemede' },
+    contentKey: 'İçerik anahtarı',
+    none: 'Yok',
+    unknown: 'Bilinmiyor',
+    navidromeTitle: 'Navidrome',
+    navidromeOff:
+      'Navidrome kurulu değil ya da çalma listelerini ona eşitleme kapalı.',
+    savedId: 'Kayıtlı şarkı kimliği:',
+    noSavedId: 'Bu dosya için henüz kayıtlı bir Navidrome şarkı kimliği yok.',
+    savedBy: {
+      content_key: 'dosyanın içeriğinden bulundu',
+      filename: 'dosya adından bulundu',
+      spotify_id: 'Spotify kimliğinden bulundu',
+      earlier: 'daha önce bulundu',
+    },
+    check: "Navidrome'da şimdi kontrol et",
+    unreachable:
+      "Navidrome'a ulaşılamadı. Ayarlar'da adresini ve girişini kontrol edin.",
+    savedFound: "Kayıtlı kimlik hâlâ Navidrome'da bir şarkı: {title}.",
+    savedGone:
+      "Kayıtlı kimlik artık Navidrome'da yok (yeniden tarama veya taşınan bir dosya kimlikleri değiştirir).",
+    verdict: {
+      matched:
+        "Navidrome'da bu şarkı var, yani çalma listeleri onu içerebilir.",
+      moved:
+        "Navidrome'da bu şarkı var, ama kayıtlı olandan farklı bir kimlikle.",
+      savedGone: "Navidrome'da bu dosyayla eşleşen bir şarkı yok.",
+      noMatch:
+        'Navidrome şarkılar buldu, ama hiçbiri aşağıdaki kontrolleri geçmedi.',
+      noResults:
+        'Navidrome araması bu şarkı için hiçbir şey bulmadı. Navidrome klasörünü taradı mı?',
+    },
+    method: {
+      path: 'dosya yoluyla eşleşti',
+      tags: 'etiketler ve süreyle eşleşti',
+      title_artist: 'başlık, sanatçı ve süreyle eşleşti',
+      title: 'başlık ve süreyle eşleşti',
+      any: 'eşleşti',
+    },
+    searches: "Downtify'ın yaptığı aramalar",
+    found: { one: '{count} bulundu', other: '{count} bulundu' },
+    fallback: 'yedek',
+    offered: "Navidrome'un sunduğu şarkılar",
+    checks: { path: 'yol', title: 'başlık', artist: 'sanatçı', length: 'süre' },
+  },
+  origin: {
+    menu: 'Nereden geldi',
+    title: 'Bu şarkı nereden geldi',
+    body: 'Onu kitaplığına getiren çalma listesi izlemeleri.',
+    failed: 'Bu şarkının nereden geldiği yüklenemedi.',
+    firstTitle: 'İlk indiren',
+    none: 'Hiçbir izleme indirmedi: elle indirildi ya da Downtify bunu kaydetmeden önce indirildi.',
+    otherAccount: 'Başka bir hesabın izlemesi',
+    backfill: 'İlk kontrol',
+    estimated: 'Muhtemelen',
+    gone: 'Bu izleme kaldırıldı ya da artık başka bir bağlantıyı izliyor.',
+    watchesTitle: { one: '{count} izlemede', other: '{count} izlemede' },
+    noWatches: 'Şu anda hiçbir izlemede yok.',
+    others: {
+      one: 'Bunlardan {count} tanesi başka bir hesaba ait.',
+      other: 'Bunlardan {count} tanesi başka hesaplara ait.',
+    },
+    oneFile: 'Tek bir dosya: tüm izlemeler aynı kopyayı gösteriyor.',
+    outcome: {
+      downloaded: 'İndirdi',
+      linked: 'Zaten kitaplıkta',
+      unknown: 'Kayıttan önce',
+    },
   },
   sharing: {
     title: '“{name}” paylaş',
-    hint: 'Paylaştığın kişiler listeyi çalabilir, takip edebilir ve kopyasını kaydedebilir; ama değiştiremez.',
+    hint: 'Paylaştığın kişiler listeyi çalabilir, takip edebilir ve kopyasını kaydedebilir. Yalnızca düzenlemesine izin verdiklerin şarkı ekleyip çıkarabilir.',
     private: 'Özel',
     privateHint: 'Yalnızca sen görebilirsin.',
     shared: 'Belirli kişiler',
@@ -873,7 +2445,7 @@ export default {
     },
     sharedWithMe: 'Benimle paylaşılanlar',
     sharedWithMeHint:
-      'Başkalarının seninle paylaştığı listeler. Çalabilirsin ama değiştiremezsin.',
+      'Başkalarının seninle paylaştığı listeler. Çalabilirsin; sahibinin izin verdiği listelere şarkı ekleyip çıkarabilirsin.',
     publicPlaylists: 'Herkese açık listeler',
     publicPlaylistsHint:
       'Bu sunucudaki herkesle paylaşılır. Kenar çubuğunda tutmak için birini takip et.',
@@ -912,7 +2484,39 @@ export default {
     showLyrics: 'Oynatıcıda şarkı sözlerini göster',
     showLyricsHint:
       'Şarkı sözü panelini, düğmesini ve kısayolunu gizlemek için kapatın. Dosyalarınız sözlerini korur ve indirmeler onları getirmeye devam eder.',
+    playVideos: 'Müzik videolarını oynat',
+    playVideosHint:
+      'Bir şarkının müzik videosu varsa Şimdi çalıyor onu arka planda, karartılmış ve sessiz gösterir — kapak, sözler ve şarkı olduğu gibi kalır.',
+    musicVideosGroup: 'Müzik videoları',
+    musicVideos: 'Müzik videolarını indir',
+    musicVideosHint:
+      'İndirilen her şarkının resmi müzik videosunu aynı klasöre kaydeder; Plex, Jellyfin ve oynatıcı için. Videolar şarkıdan sonra tek tek alınır.',
+    musicVideoName: 'Video dosya adı',
+    musicVideoNameHint:
+      'Uzantı olmadan. Değişkenler: {variables}. Varsayılan, şarkının dosya adı artı “-video”: Plex bir videoyu parçasına böyle bağlar.',
+    musicVideoFormat: 'Video biçimi',
+    musicVideoFormatHint:
+      'MP4 her yerde oynar. Medya sunucun MP4 videoları şarkı olarak listeliyorsa MKV seç.',
+    musicVideoQuality: 'Video kalitesi',
+    musicVideoQualityHint:
+      'Kaydedilen bir videonun görüntüsü en fazla ne kadar yüksek olabilir. 1080p’ye kadar her oynatıcının gösterdiği H.264 kullanılır. Daha yüksek görüntüler VP9 veya AV1’dir; her oynatıcı bunları göstermez ve dosyalar birkaç kat büyüktür. Daha önce kaydedilen videolar olduğu gibi kalır.',
+    musicVideoQualityBest: 'Mevcut en iyi',
+    musicVideoLyric: 'Şarkı sözü videoları da',
+    musicVideoLyricHint:
+      'Bir şarkının müzik videosu yoksa onun yerine şarkı sözü videosu kaydedilir. Kapalı: yalnızca müzik videoları. Şarkıya yalnızca bir görsel gösteren yüklemeler (“Official Audio”, görselleştirici) hiçbir zaman kaydedilmez.',
+    musicVideoArtists: 'Yalnızca bu sanatçılar için',
+    musicVideoArtistsHint:
+      'Boş: tüm sanatçılar. İzleyici listenizden sanatçı seçin veya bir ad yazıp Enter tuşuna basın. Bu, Bakım sayfasında eski şarkılar için müzik videosu aramasını da sınırlar.',
+    musicVideoArtistsAdd: 'Sanatçı ekle',
+    musicVideoArtistsRemove: '{name} adlı sanatçıyı kaldır',
+    musicVideoArtistsWatched: 'İzleyici listenizden',
+    musicVideoArtistsTyped: '“{name}” ekle',
     searchGroup: 'Arama',
+    searchPlaceholder: 'Ayarlarda ara',
+    searchLabel: 'Ayarlarda ara',
+    searchClear: 'Aramayı temizle',
+    searchLoading: 'Aranıyor…',
+    searchNothing: 'Ayarlarda “{query}” ile eşleşen bir şey yok',
     playlistsGroup: 'Çalma listeleri',
     showPublicPlaylists: 'Herkese açık listeleri göster',
     showPublicPlaylistsHint:
@@ -920,6 +2524,12 @@ export default {
     allowPlaylistSharing: 'Kullanıcıların liste paylaşmasına izin ver',
     allowPlaylistSharingHint:
       'Kullanıcılar listelerini başkalarıyla paylaşabilir veya herkese açık yapabilir. Kapalıyken paylaşılan tüm listeler, yeniden açana kadar gizli kalır.',
+    perUserLibrary: 'Her kullanıcının kendi kütüphanesi olsun',
+    perUserLibraryHint:
+      'Kullanıcılar yalnızca indirdikleri şarkıları ve açabildikleri çalma listelerinin şarkılarını görür. Yöneticiler her şeyi görmeye devam eder. Kimsenin Downtify ile indirmediği şarkılar (klasöre elle eklenenler) bu durumda yalnızca yöneticilere gösterilir.',
+    userFolders: 'Her kullanıcı için ayrı klasör',
+    userFoldersHint:
+      'Her kullanıcının yeni indirmeleri müzik klasörünün içinde, adını taşıyan kendi klasörüne kaydedilir; böylece başka uygulamalar (örneğin kişi başına bir Navidrome kütüphanesi) herkesin müziğini ayrı okuyabilir. Başka birinin zaten sahip olduğu bir şarkı yeniden indirilmek yerine klasöre bağlanır. Kütüphanede zaten olan şarkılar oldukları yerde kalır.',
     searchAlbums: 'Arama sonuçlarında albümleri göster',
     searchAlbumsHint:
       'Aramada albümleri de getir ve albümün tamamını indirme seçeneği sun.',
@@ -929,6 +2539,8 @@ export default {
     sourcesTitle: 'Sesin geldiği yer',
     sourcesHint:
       'Her parça, biri eşleşme bulana kadar etkin kaynakları bu sırayla dener.',
+    sourcesOwnServersOnly:
+      "Yalnızca kendi sunucuların açık: onlarda olmayan bir şarkı YouTube'dan gelmek yerine başarısız olur. Yedek olarak kullanmak için YouTube Music'i yeniden aç.",
     moveUp: 'Yukarı taşı',
     moveDown: 'Aşağı taşı',
     sourceSlskd: 'Soulseek (slskd)',
@@ -937,6 +2549,20 @@ export default {
     sourceYtmHint: 'En iyi meta veri eşleşmeleri',
     sourceYt: 'YouTube',
     sourceYtHint: 'YouTube Music’te olmayan şarkılar için yedek',
+    sourceSoundcloud: 'SoundCloud',
+    sourceSoundcloudHint:
+      'Başka yerde olmayan yüklemeler ve SoundCloud bağlantılarının kendi parçası',
+    sourceNeedsTitle: 'Her kaynağın ihtiyacı',
+    sourceNeedsSlskd:
+      'slskd: ücretsiz Soulseek ağına bağlı kendi slskd sunucun. Abonelik yok; kalite insanların paylaştığı kadardır, çoğu zaman FLAC veya MP3 320.',
+    sourceNeedsDeemix:
+      'Deemix: kendi Deemix sunucun ve kendi Deezer hesabın. Ücretsiz hesap yalnızca MP3 128 kbps alır; MP3 320 ve FLAC için ücretli Deezer planı gerekir. Downtify bunu sağlamaz ve atlatmaz.',
+    sourceNeedsYoutube:
+      'YouTube Music ve YouTube: ayarlanacak bir şey yok. Ses kayıplıdır (yaklaşık 128–160 kbps).',
+    sourceNeedsSoundcloud:
+      'SoundCloud: ayarlanacak bir şey ve hesap yok. Yayınlar genellikle 128–160 kbps’tir.',
+    sourceNeedsCover:
+      'Kaynak ne olursa olsun, gömülen kapak Downtify’ın şarkı için indirdiği kapaktır (Ayarlar → İndirmeler → Kapak boyutu).',
     deemixTitle: 'Deemix',
     deemixHint:
       'Download from your own Deemix server. Requested quality requires the matching Deezer entitlement.',
@@ -948,6 +2574,9 @@ export default {
     deemixLocal: 'Same folder inside Downtify (read-only is supported)',
     deemixQuality: 'Audio quality',
     slskdTitle: 'slskd',
+    slskdAttempts: 'Aday denemeleri',
+    slskdAttemptsHint:
+      'Katı modda her biçim için bu kadar aday denenir; diğer durumda toplam sayıdır.',
     slskdHint:
       'Soulseek’ten slskd sunucun üzerinden indir. Bulunamayan parçalar sonraki kaynağa geçer.',
     slskdEnabled: 'slskd kullan',
@@ -956,11 +2585,96 @@ export default {
     slskdKey: 'API anahtarı',
     slskdFolder: 'slskd indirme klasörü',
     slskdFolderHint: 'Ana makinedeki değil, Downtify kapsayıcısındaki yol.',
-    slskdTimeout: 'Toplam zaman aşımı',
     slskdQueuedTimeout: 'Kuyruk zaman aşımı',
+    slskdQueuedTimeoutHint:
+      'Başka bir kullanıcının yükleme kuyruğunda, vazgeçmeden önce ne kadar bekleneceği.',
+    slskdPreferBitrate: 'Önce en yüksek bit hızını dene',
+    slskdPreferBitrateHint:
+      'Yeterince eşleşen dosyalar arasında en yakın dosya adı yerine en iyi kaliteyle başla.',
     slskdInPlace: 'Dosyaları slskd klasöründe bırak',
     slskdInPlaceHint:
-      'İndirme klasörüne kopyalamak yerine slskd’nin kaydettiği yerde etiketle.',
+      'Açık: dosyaları yerinde etiketle ve koru. Kapalı: İndirilenler klasörüne kopyalayıp etiketle; kaynak yalnızca içe aktarma başarılı olursa silinir. Hata olursa kaynak korunur.',
+    slskdKeepCover: 'Daha büyükse dosyanın kendi kapağını koru',
+    slskdKeepCoverHint:
+      'Paylaşılan dosyalar çoğu zaman albümün tam boyutlu kapağını taşır. Açık: bir slskd dosyası, kendi kapağı Downtify’ın getirdiğinden (Spotify, YouTube Music) büyükse onu korur. Kapalı: getirilen kapak her zaman onun yerine geçer.',
+    slskdLadderGroup: 'slskd kalitesi',
+    slskdLadderGroupHint:
+      "slskd'nin hangi Soulseek dosyalarını seçebileceği, en iyisi önce. Her sayı “bu bit hızındaki bir MP3 gibi duyulur” demektir; diğer biçimler yerleşik bir tabloyla dönüştürülür.",
+    slskdLadderOffHint:
+      "slskd kapalı. Bu ayarlar, Ses kaynakları'nda açıldığında geçerli olur.",
+    slskdLadderPreset: 'Başlangıç noktası',
+    slskdLadderPresetHint:
+      'Birini seçin, sonra aşağıda istediğinizi değiştirerek kendinize göre ayarlayın.',
+    slskdLadderPresetLossy: 'Kayıplı (önerilen)',
+    slskdLadderPresetLossless: 'Önce kayıpsız',
+    slskdLadderPresetCustom: 'Özel',
+    slskdLadderBands: 'Kalite seviyeleri',
+    slskdLadderBandsHint:
+      'İşaretli = kabul edilir, işaretsiz = asla kullanılmaz. İlk çizginin üstü: normal arama. Çizgilerin arası: son çare, yalnızca daha kapsamlı aramadan sonra denenir. YouTube çizgisinde şarkı sıradaki kaynağa geçer; altındaki seviyeler yedektir, yalnızca sonraki kaynaklar şarkıyı bulamazsa kullanılır.',
+    slskdBandLossless: 'Kayıpsız',
+    slskdBandHigh: 'Yüksek',
+    slskdBandMid: 'Orta',
+    slskdBandLow: 'Düşük',
+    slskdBandPoor: 'Zayıf',
+    slskdBandTrash: 'Çöp',
+    slskdBandUnknown: 'Bilinmiyor',
+    slskdBandRangeLossless: 'FLAC, ALAC ve diğer kayıpsız dosyalar',
+    slskdBandRangeUnknown: 'Bit hızı bildirilmemiş',
+    slskdBandAndUp: 'kbps ve üstü',
+    slskdBandUpTo: '– {kbps} kbps',
+    slskdBandBelow: '{kbps} kbps altı MP3',
+    slskdBandFromLabel: '{band}: en düşük MP3 bit hızı (kbps)',
+    slskdStepNormal: 'Normal arama',
+    slskdStepLastResort: 'Son çare',
+    slskdStepBackup: 'Yedek',
+    slskdLineHarder: 'Bu çizginin altına inmeden önce daha kapsamlı ara',
+    slskdLineYoutube: 'YouTube (sıradaki kaynak)',
+    slskdLineUp: '“{line}” yukarı taşı',
+    slskdLineDown: '“{line}” aşağı taşı',
+    slskdYoutubeMarker: "YouTube'un en iyisi ≈ burada",
+    slskdYoutubeWhat:
+      "YouTube'un indirdiği: yaklaşık 130–160 kbps Opus; kabaca Orta ile Düşük arası duyulur.",
+    slskdYoutubeAfter:
+      '“MP3 320”ye dönüştürüldükten sonra: yine Orta/Düşük ya da biraz daha kötü duyulur ve daha fazla yer kaplar.',
+    slskdYoutubeSo:
+      "Yani: Düşük veya altındaki bir Soulseek dosyası YouTube'unkinden daha iyi duyulmaz. Onu kabul etmenin nedeni, doğru şarkı olma ihtimalinin çok daha yüksek olmasıdır. YouTube çizgisini, bu takasın sizin için değmediği yere koyun.",
+    slskdLadderFormatFirst:
+      'Eski “Katı biçim önceliği” ayarınızdan korundu: ilk biçimin tüm seviyeleri sıradaki biçimden önce denenir. Bunun yerine en iyi seviyeyi önce denemek için yukarıdan bir başlangıç noktası seçin.',
+    slskdLadderFormats: 'Biçimler',
+    slskdLadderFormatsHint:
+      'Her seviyede işaretli biçimler bu sırayla denenir. İşaretsiz biçimler asla seçilmez.',
+    slskdFormatUp: '{format} yukarı taşı',
+    slskdFormatDown: '{format} aşağı taşı',
+    slskdLadderAllAvoided:
+      "İşaretli tüm biçimler Kaçınılacak biçimler'de, bu yüzden slskd hiçbir dosya seçmeyecek. Başka bir biçim işaretleyin veya Kaçınılacak biçimler'i değiştirin.",
+    slskdLadderKeepOne: 'En az biri işaretli kalmalı.',
+    slskdLadderAvoidedWarning: "Kaçınılacak biçimler'de — slskd bunu atlayacak",
+    slskdLadderOpusNote: 'Sonos hoparlörler Opus dosyalarını hiç çalamaz.',
+    slskdLadderAvoidNote:
+      '“Kaçınılacak biçimler” bu listeye ek olarak slskd dahil her indirmeye uygulanır. Burada işaretli ama orada listelenen bir biçim asla seçilmez.',
+    slskdLadderAvoidLink: "Kaçınılacak biçimler'e git",
+    slskdLadderPerFormat: 'Biçime göre düzenle',
+    slskdLadderPerFormatHide: 'Biçim tablosunu gizle',
+    slskdLadderPerFormatHint:
+      'Her seviyenin en düşük bit hızı, her biçimin kendi kbps değeriyle. Boş hücreler seviye listesini izler (Opus 160 ≈ MP3 256).',
+    slskdLadderFormatCol: 'Biçim',
+    slskdLadderCellLabel: '{format}, {band}: en düşük bit hızı (kbps)',
+    slskdLadderSearchHarder: 'Daha kapsamlı ara',
+    slskdLadderSearchHarderHint:
+      'Normal arama ilk çizginin üstünde kabul edilebilir bir şey bulamazsa, son çare seviyelerine geçmeden önce başka arama ifadeleriyle yeniden arar; her arama daha uzun sürer ve daha fazla yanıt kabul eder.',
+    slskdLadderTimers: 'Süre sınırları',
+    slskdLadderTimersHint:
+      'Her adımın kendi süre sınırı vardır; böylece yavaş bir normal arama, son çare seviyelerinin süresini asla tüketmez.',
+    slskdLadderNormalTimeout: 'Normal arama',
+    slskdLadderNormalTimeoutHint:
+      'İlk çizginin üstündeki seviyeler. Bu, slskd indirme süre sınırıdır (varsayılan 10 dakika); şarkı bir indirme yuvası aldığında başlar.',
+    slskdLadderHarderTimeout: 'Daha kapsamlı ara + son çare',
+    slskdLadderHarderTimeoutHint: 'Varsayılan 5 dakika.',
+    slskdLadderBackupTimeout: 'Yedek seviyeler',
+    slskdLadderBackupTimeoutHint:
+      'Sonraki kaynaklar şarkıyı bulamadığında. Zaten bulunmuş sonuçları kullanır, yeni arama yapmaz. Varsayılan 3 dakika.',
+    slskdLadderAttemptsHint:
+      'Her adımda kaç dosya denenecek (normal, son çare, yedek).',
     youtubeTitle: 'YouTube',
     cookies: 'YouTube çerezleri',
     cookiesHint:
@@ -973,12 +2687,57 @@ export default {
     cookiesDeleteTitle: 'Kayıtlı cookies.txt silinsin mi?',
     cookiesLocked: 'DOWNTIFY_COOKIES_FILE ortam değişkeniyle ayarlandı.',
     cookiesEnvMissing: 'Bu dosya kapsayıcıda yok — yolu ve birimi kontrol et.',
+    cookiesCheck: 'Şimdi denetle',
+    cookiesChecked: 'denetlendi {when}',
+    cookiesStateValid: 'Oturum açık',
+    cookiesStateSignedOut: 'Oturum kapandı',
+    cookiesStateNoAccount: 'Hesap yok',
+    cookiesStateError: 'Denetim başarısız',
+    cookiesStateUnknown: 'Henüz denetlenmedi',
+    cookiesBotCheck: 'bot denetimi {when}',
+    cookiesSignedOutHint:
+      "YouTube artık bu çerezleri kabul etmiyor. Gizli bir pencerede YouTube'a giriş yapın, yeni bir cookies.txt dışa aktarın, pencereyi kapatın ve dosyayı buraya yükleyin.",
+    cookiesKeepAliveHint:
+      'Downtify bu çerezleri birkaç dakikada bir yenileyerek oturumu açık tutar. Çerezleri gizli bir pencereden dışa aktarın ve ardından pencereyi kapatın: açık kalan bir sekme onları yeniler ve bu kopyanın oturumunu kapatır.',
     audioGroup: 'Ses',
     format: 'Biçim',
     formatHint: 'YouTube’dan indirilen dosyalar bu biçime dönüştürülür.',
+    formatOriginal: 'Orijinal',
+    formatOriginalHint:
+      'Yeniden kodlamadan kullanılabilen en iyi ses akışını korur. Dosya uzantısı kaynağa bağlıdır.',
     bitrate: 'Kalite',
     bitrateHint: 'Kayıplı biçimler için bit hızı.',
+    youtubeInfoTitle: 'YouTube size gerçekte ne veriyor',
+    youtubeInfoWhatLabel: 'YouTube ne indiriyor',
+    youtubeInfoWhat:
+      'Ücretsiz bir hesapla (çerezli ya da çerezsiz) yaklaşık 130–160 kbps Opus veya 128 kbps AAC. YouTube hiçbir zaman MP3 sunmaz. Premium AAC 256 ekler.',
+    youtubeInfoAfterLabel: 'Downtify onu “MP3 320”ye dönüştürdükten sonra',
+    youtubeInfoAfter:
+      'Dosya 320 diyor ama yine de geldiği Opus gibi (slskd bantlarında yaklaşık Mid veya Low) ya da biraz daha kötü ses veriyor; çünkü kayıplı bir biçimi başka bir kayıplı biçime çevirmek biraz daha kayıp yaratır. Dosya orijinalden yaklaşık 2,5 kat büyük (4 dakikalık bir şarkı: Opus olarak yaklaşık 3,9 MB, MP3 320 olarak yaklaşık 9,6 MB).',
+    youtubeInfoSoLabel: 'Sonuç',
+    youtubeInfoSo:
+      'YouTube indirmeleri için daha yüksek bir MP3 bit hızı seçmek dosyaları daha büyük yapar, daha iyi değil.',
+    youtubeInfoKeepLabel: 'Bunun yerine orijinali (Opus) saklamak',
+    youtubeInfoKeep:
+      'Kullandığınız her uygulamanın, oynatıcının ve hoparlörün Opus çalabildiğinden emin olun. Sonos hoparlörler Opus dosyalarını hiç çalamaz. Navidrome ve oynatıcı uygulamaları yayın sırasında anında dönüştürebilir, ancak bu bir kayıplı dönüştürme daha demektir ve oynatma aksamalarına yol açabilir.',
+    keepYoutubeOriginal: 'YouTube’un orijinal sesini sakla',
+    keepYoutubeOriginalHint:
+      'Açık: YouTube şarkıları kendi Opus’unu (Opus, Kaçınılacak biçimler içindeyse M4A) dönüştürmeden saklar ve yukarıdaki indirme biçimi yalnızca diğer kaynaklar için geçerli olur. Kapalı: YouTube şarkıları indirme biçimine dönüştürülür.',
+    formatKeepYoutubeHint:
+      'Diğer kaynaklar için kullanılır; YouTube şarkıları orijinal sesini korur.',
+    bitrateKeepYoutubeHint:
+      'Orijinal ses saklandığı sürece YouTube şarkıları için kullanılmaz.',
+    keepYoutubeOriginalCovered:
+      'Zaten kapsanıyor: Orijinal biçimi her kaynağın kendi sesini saklar.',
     bitrateLossless: 'Kayıpsız olan FLAC için kullanılmaz.',
+    bitrateOriginal: 'Orijinal ses biçimi korunurken kullanılmaz.',
+    avoidFormats: 'Kaçınılacak biçimler',
+    avoidFormatsHint:
+      'İndirmeler bu biçimlerdeki bir dosyayı kütüphaneye asla getirmez. slskd bunları atlayıp başka dosya arar; yine de böyle bir dosya veren kaynak hiçbir şey bulamamış sayılır ve sıradaki kaynak denenir. İndirme biçimin bunlardan biri olamaz.',
+    avoidFormatsLocked: 'İndirme biçiminden kaçınılamaz',
+    verifyAudio: 'İndirilen sesi denetle',
+    verifyAudioHint:
+      'YouTube veya SoundCloud’dan indirilen her şarkının kodu bir kez çözülür. Ses bozuk geldiyse (yanlış uzunluk ya da kod çözme hataları), onun yerine bir sonraki en iyi biçim indirilir. Şarkı başına biraz sürer.',
     filesGroup: 'Dosyalar',
     template: 'Dosya adı',
     templateHint: 'Klasör oluşturmak için / kullan.',
@@ -989,9 +2748,28 @@ export default {
     byAlbum: 'Albüme göre düzenle',
     byAlbumHint:
       'Şarkıları albüm başına bir klasöre kaydet. “Sanatçıya göre” ile Sanatçı/Albüm olur.',
+    matchFolderCase:
+      'Yalnızca büyük/küçük harfte farklı klasörleri ve dosyaları yeniden kullan',
+    matchFolderCaseHint:
+      'Büyük/küçük harf duyarlı bir diskte yeni indirme, ikinci bir klasör oluşturmak yerine adı yalnızca bunda farklı olan mevcut klasöre gider (“LINKIN PARK” → “Linkin Park”); adı yalnızca bunda farklı olan bir dosya da şarkıyı ikinci kez kaydetmek yerine şarkının dosyası sayılır. Etiketler değişmez.',
     overwrite: 'Dosya varsa yeniden indir',
     overwriteHint:
       'Kitaplıktaki şarkıları atlayıp bant genişliğinden tasarruf etmek için kapat.',
+    overwriteKeepBetter: 'Yalnızca eşit veya daha iyi sesle değiştir',
+    overwriteKeepBetterHint:
+      'Yeniden indirilen bir şarkı, sesi en az onun kadar iyiyse elindeki dosyanın yerini alır: kayıpsız kayıplıyı geçer, sonra bit hızı karar verir. Aksi halde dosyan olduğu gibi kalır.',
+    completeAlbums: 'Her albümü eksiksiz tut',
+    completeAlbumsHint:
+      'Sanatçı İzleme, bir şarkıyı yer aldığı her yayın için (albüm, en iyiler derlemesi, deluxe sürüm) zaten sahip olduğun kopyayı bağlamak yerine yeniden indirir. Daha fazla disk alanı kullanır.',
+    artistWatchDeezer: "Sanatçı İzleme Deezer'ı da okur",
+    artistWatchDeezerHint:
+      "Sanatçının YouTube Music sayfasında olmayan yayınları ekler. Sonradan açılırsa sonraki kontrol Deezer'ın listelediği her yayını gözden geçirir; zaten sahip olduğun şarkılar bağlanır.",
+    artistWatchMusicbrainz: "Sanatçı İzleme MusicBrainz'i de okur",
+    artistWatchMusicbrainzHint:
+      "Ne YouTube Music'in ne de Deezer'ın listelediği mixtape'leri ve eski yayınları ekler. Sonradan açılırsa sonraki kontrol eklediği her yayını gözden geçirir; büyük bir sanatçının ilk kontrolü birkaç dakika sürer.",
+    artistWatchKinds: 'MusicBrainz yayın türleri',
+    artistWatchKindsHint:
+      "Albüm, EP ve single'ların yanında indirilir; bir izleme kendi sayfasında başkalarını seçmedikçe.",
     m3u: 'M3U çalma listeleri yaz',
     m3uHint:
       'Jellyfin, Plex, Navidrome ve diğerleri için indirilen her çalma listesine .m3u kaydet.',
@@ -1001,6 +2779,10 @@ export default {
     pacingGroup: 'Hız',
     parallel: 'Eşzamanlı indirmeler',
     parallelHint: 'Aynı anda kaç şarkı indirileceği veya eşitleneceği.',
+    maintenanceSlots: 'Bakım için yuvalar',
+    maintenanceSlotsHint:
+      'Yalnızca bakım işlerinin kullandığı ek indirme yuvaları: Düşük bit hızını değiştir ve YouTube indirmelerini yükselt. Normal indirmeler bunları asla kullanmaz, bakım da onlarınkini asla kullanmaz. Kapalı: Eşzamanlı indirmeleri paylaşırlar.',
+    maintenanceSlotsOff: 'Kapalı (ortak)',
     delay: 'İndirmeler arası bekleme',
     delayHint:
       'Büyük çalma listelerinde bot gibi görünmemek için şarkılar arasında bekle.',
@@ -1011,18 +2793,57 @@ export default {
     syncDelay: 'Eşitleme araması arası bekleme',
     syncDelayHint:
       'İçe aktarılan her parça grubundan sonra (boyut = Eşzamanlı indirmeler) söz, kapak ve tür aramadan önce bekler. Büyük klasörlerde kota sınırını azaltır.',
+    loudnessGroup: 'Ses yüksekliği',
+    replaygain: 'ReplayGain etiketlerini yaz',
+    replaygainHint:
+      'Her yeni indirmeyi ölçer ve parça kazancını ile tepe değerini dosyaya yazar; böylece Navidrome ve diğer oynatıcılar ses seviyesini eşitleyebilir. Şarkı başına birkaç saniye ekler. Eski dosyalar bunları Kitaplık → Kitaplığı yükselt bölümünden alır. Varsayılan olarak kapalı.',
+    idsGroup: 'Şarkı kimlikleri',
+    isrc: 'ISRC kodlarını yaz',
+    isrcHint:
+      'Her yeni indirmeye, bir kaydı tanımlayan ISRC kodunu yazar; böylece aynı şarkı başka bir adla da tanınır. Deezer’da aranır; emin olunmadığında yazılmaz.',
+    acoustid: 'Şarkıları sesinden tanı (AcoustID)',
+    acoustidHint:
+      'Kitaplık → Kitaplığı yükselt bölümünün eski dosyaları ses parmak iziyle tanımasını ve eşleşme kesinse ISRC’lerini eklemesini sağlar. Kendi ücretsiz AcoustID API anahtarınız gerekir. Varsayılan olarak kapalı.',
+    acoustidKey: 'AcoustID API anahtarı',
+    acoustidKeyHint:
+      'AcoustID’de bir uygulama kaydedin (ücretsiz) ve API anahtarını buraya yapıştırın. Diğer ayarlardan ayrı saklanır ve bir daha asla tamamı gösterilmez.',
+    acoustidKeyPlaceholder: 'API anahtarınızı yapıştırın',
+    acoustidBad: 'Bu bir API anahtarına benzemiyor',
+    acoustidSaveKey: 'Anahtarı kaydet',
+    acoustidTest: 'Anahtarı test et',
+    acoustidRemoveKey: 'Anahtarı kaldır',
+    acoustidKeyWorks: 'AcoustID anahtarı kabul etti.',
+    acoustidKeyRefused:
+      'AcoustID anahtarı reddetti. Hesap sayfanızdaki kullanıcı API anahtarını değil, bir uygulamanın API anahtarını (acoustid.org → Your applications) kullanın.',
+    acoustidSaveFailed: 'Sunucuya ulaşılamadı',
+    acoustidToolFpcalc: 'Parmak izleri fpcalc ile çıkarılıyor.',
+    acoustidToolFfmpeg:
+      'Parmak izleri FFmpeg’in Chromaprint’i ile çıkarılıyor.',
+    acoustidToolMissing:
+      'Parmak izi aracı bulunamadı: sunucuya fpcalc’ı (Chromaprint) kurun.',
     artGroup: 'Kapak',
     coverArt: 'Kapağı göm',
     coverArtHint: 'Daha küçük dosyalar ve daha hızlı indirmeler için kapat.',
+    coverMin: 'En küçük kapak boyutu',
+    coverMinHint:
+      'Yukarıdaki kapak boyutu hedefini en az bu değere çıkarır. Kapalı: hedef yalnızca kapak boyutudur.',
+    coverMinOff: 'Kapalı',
+    coverLargest: 'Her zaman en büyük kapağı kullan',
+    coverLargestHint:
+      'Her indirmede Spotify, iTunes ve YouTube Music’ten yayının kapağı istenir ve en büyüğü gömülür (çoğu zaman iTunes’tan 1200 px). Parça başına biraz daha yavaş. Kapalı: en küçük boyutun altında değilse parçanın kaynağının kapağı.',
     coverSize: 'Kapak boyutu',
     coverSizeHint:
-      'YouTube Music ve Deezer kapakları için. Spotify kapakları her zaman en büyük boyuttadır.',
+      'Her indirmenin kapağının hedeflediği boyut. Daha küçük bir kapak – Spotify’ın en büyüğü 640 px – Spotify, iTunes, YouTube Music veya Deezer’ın aynı şarkı için sahip olduğu en büyük kapakla değiştirilir. Kapaklar asla büyütülmez.',
+    coverSizeRaised:
+      'Aşağıdaki en küçük kapak boyutu bunu {px} px’e yükseltir, bu yüzden daha küçük boyutlar soluk gösterilir.',
+    coverSizeRaisedShort:
+      'En küçük kapak boyutu nedeniyle {px} px’e yükseltildi',
     artistCover: 'Sanatçı fotoğraflarını otomatik al',
     artistCoverHint:
-      'Sanatçı fotoğrafını .metadata/ArtistImage klasörüne indirir; Navidrome gibi servislerde de kullanılabilir.',
+      'Bulunan en net sanatçı fotoğrafını (Apple Music, Spotify, YouTube Music veya Deezer) .metadata/ArtistImage klasörüne kaydeder; Navidrome gibi servislerde de kullanılabilir. Daha önce kaydedilen küçük fotoğraflar günde bir kez daha net olanlarla değiştirilir.',
     artistCoverBanner: 'Sanatçı afişlerini otomatik al',
     artistCoverBannerHint:
-      'Sanatçının hero afişini daha zengin bir görünüm için indirir; .metadata/ArtistBannerImage klasörüne kaydedilir.',
+      'Bulunan en net geniş afişi (Spotify, YouTube Music veya Apple Music) .metadata/ArtistBannerImage klasörüne kaydeder. Daha önce kaydedilen küçük veya boş afişler günde bir kez daha net olanlarla değiştirilir.',
     lyricsGroup: 'Şarkı sözleri',
     lyrics: 'Şarkı sözlerini indir',
     lyricsHint:
@@ -1040,6 +2861,61 @@ export default {
     lyricsLrclibHint: 'Topluluk veritabanı — düz ve zamanlı sözler',
     lyricsNetease: 'NetEase Cloud Music',
     lyricsNeteaseHint: 'Geniş katalog, genellikle zamanlı',
+    lyricsKugou: 'Kugou Music',
+    lyricsKugouHint: 'Geniş katalog, zaman eşlemeli',
+    lyricsSyncedOnly: 'Yalnızca zaman eşlemeli şarkı sözleri',
+    lyricsSyncedOnlyHint:
+      'Zaman damgası olmayan sözleri atlar ve sonraki sağlayıcıya sorar. Kitaplığı yükselt de yalnızca düz sözü olan parçaları sözsüz sayar. Senkronize sözler bunların yerini alır, dosyanın kendi etiketlerinde de.',
+    ratingsGroup: "Deezer'dan puanlar",
+    ratingsMoved: 'Bakım’a taşındı',
+    ratingsMovedHint:
+      'Şarkılarını Deezer ile puanlama artık Bakım sayfasında, diğer kitaplık işlerinin yanında kendi panelinde.',
+    ratingsOpenMaintenance: 'Bakım’ı aç',
+    loudnessMoved: 'Bakım’a taşındı',
+    loudnessMovedHint:
+      'Kitaplığının ses düzeyi ölçümü artık Bakım sayfasında, diğer kitaplık işlerinin yanında kendi bölümüne sahip.',
+    doctorMoved: 'Bakım’a taşındı',
+    doctorMovedHint:
+      'Kitaplığındaki sorunların denetimi (kopyalar, artıklar, bozuk şarkılar) artık Bakım sayfasında, diğer kitaplık işlerinin yanında Doktor bölümünde.',
+    ratingsRepeat: 'Tekrarla',
+    ratingsRepeatOff: 'Kapalı',
+    ratingsRepeatDaily: 'Her gün',
+    ratingsRepeatWeekly: 'Her hafta',
+    ratingsRepeatMonthly: 'Her ay',
+    ratingsSkipRated: 'Yıldızı olan şarkıları atla',
+    ratingsSkipRatedHint:
+      'Kendi verdiğin yıldızlar kalır. Sonraki çalıştırmalar zaten yıldızı olan her şarkıyı atlar.',
+    ratingsSkipStarred: 'Favorileri atla',
+    ratingsGrading: 'Puanlama',
+    ratingsGradingAbsolute: 'Dünya çapında popülerlik',
+    ratingsGradingArtist: 'Sanatçının en popüler şarkısına göre',
+    ratingsGradingAlbum: 'Albümün en popüler şarkısına göre',
+    ratingsGradingHint:
+      'Sanatçının en popüler şarkısıyla karşılaştırmak, az bilinen sanatçıların hit şarkılarına da 5 yıldız verir.',
+    ratingsRun: 'Şimdi çalıştır',
+    ratingsPreview: 'Önizleme',
+    ratingsStop: 'Durdur',
+    ratingsReading: 'Navidrome kitaplığın okunuyor…',
+    ratingsProgress: '{done} / {total} şarkı',
+    ratingsLast:
+      'Son çalıştırma {when}: {rated} puanlandı, {skipped} atlandı, {notFound} Deezer’da bulunamadı',
+    ratingsLastPreview:
+      'Önizleme {when}: {rated} puanlanacak, {skipped} atlanacak, {notFound} Deezer’da bulunamadı',
+    ratingsStopped: 'Durduruldu',
+    ratingsNext: 'Sonraki çalıştırma {when}',
+    ratingsNextSoon: 'Sonraki çalıştırma bir saat içinde',
+    ratingsNever: 'Henüz çalıştırılmadı',
+    ratingsFailedDeezer:
+      'Deezer birkaç dakika yanıt vermedi. Daha önce verilen yıldızlar korunur ve sonraki çalıştırma bunun durduğu yerden devam eder.',
+    ratingsFailedNavidrome: 'Navidrome hatası: {message}',
+    ratingsFailed: 'Puanlama başarısız oldu: {message}',
+    ratingsNotConfigured: 'Önce Navidrome girişini kaydet.',
+    ratingsBusy: 'Bir puanlama zaten çalışıyor.',
+    ratingsColSong: 'Şarkı',
+    ratingsColRank: 'Deezer popülerliği',
+    ratingsColStars: 'Yıldız',
+    ratingsUnmatched: 'Deezer’da bulunamayanlar ({count})',
+    ratingsFirstRows: 'İlk {count} şarkı gösteriliyor.',
     navidromeTitle: 'Navidrome',
     navidromeHint:
       'İndirilen çalma listelerini Navidrome’a yansıt. Müzik klasörü Downtify indirmelerini içermeli.',
@@ -1090,12 +2966,25 @@ export default {
         'Bu hesap kitaplık taraması başlatamaz — Navidrome bunu yalnızca yöneticilere verir. Yeni şarkılar daha erken görünsün diye yönetici kullanıcı adını ve parolasını doldurun.',
       scan_not_admin_separate:
         'Girilen yönetici hesabı yönetici değil, bu yüzden kitaplık taraması başlatamaz.',
+      paths_real:
+        "Navidrome dosyalarının nerede olduğunu Downtify'a söylüyor, bu yüzden şarkılar dosyaya göre eşleşiyor.",
+      paths_generated:
+        "Navidrome dosyalarının yerini gizliyor, bu yüzden bazı şarkılar çalma listelerinde eksik kalabilir. Navidrome'da Players'ı açın, “{detail}” öğesini düzenleyin ve Report Real Path'i açın.",
       scan_bad_admin:
         'Navidrome yönetici kullanıcı adını veya parolasını reddetti.',
     },
     navidromeSync: 'Navidrome’da çalma listesi oluştur',
     navidromeSyncHint:
       'Çalma listesi indirmeleri ve izleyici kontrollerinden sonra Navidrome’da aynı adlı bir liste tut.',
+    navidromeM3uImport: 'M3U çalma listelerini Navidrome içe aktarsın',
+    navidromeM3uImportHint:
+      'Navidrome, Downtify’ın yazdığı her M3U’dan kapaklı bir çalma listesi yapar. Bu açıkken Downtify API üzerinden ikinci bir liste oluşturmaz.',
+    discoverNavidromePlays: "Keşfet'te Navidrome dinlemelerini kullan",
+    discoverNavidromePlaysHint:
+      'Bu Navidrome hesabının dinledikleri ve yıldızladıkları, yöneticiler için Keşfet önerilerinde sayılır (Navidrome yalnızca hesabın kendi dinlemelerini bildirir).',
+    navidromeScanWhenIdle: 'Kimse dinlemiyorken tara',
+    navidromeScanWhenIdleHint:
+      'Bir Navidrome uygulaması çalarken Downtify’ın indirmelerden sonra başlattığı tarama bekler (her dakika kontrol edilir), böylece çalma kesilmez. Yeni şarkılar çalma durunca Navidrome’da görünür.',
     navidromePublic: 'Navidrome çalma listelerini herkese açık yap',
     primaryLibrary: 'Primary library folder',
     primaryLibraryHint:
@@ -1179,16 +3068,102 @@ export default {
     docs: 'Belgeler',
     docsHint: 'Kurulum, ayarlar ve API başvurusu.',
     openDocs: 'Belgeleri aç',
+    supportTitle: 'Downtify’ı destekleyin',
+    supportHint:
+      'Downtify ücretsizdir; reklam ve ücretli plan yoktur, topluluğun yardımıyla boş zamanlarda geliştirilir. Sunucunuzda yer edindiyse, karşılık vermenin birkaç yolu şunlardır.',
+    supportSponsor: 'GitHub Sponsors',
+    supportSponsorHint:
+      'Geliştirmeyi aylık ya da tek seferlik destekleyin. Her sürüme harcanan zamanın karşılanmasına yardımcı olur.',
+    supportSponsorButton: 'Sponsor ol',
+    supportCoffee: 'Buy Me a Coffee',
+    supportCoffeeHint: 'GitHub hesabı gerektirmeyen tek seferlik bir teşekkür.',
+    supportCoffeeButton: 'Bir kahve ısmarla',
+    supportStar: 'Depoya yıldız verin',
+    supportStarHint:
+      'Ücretsizdir ve başkalarının Downtify’ı bulmasına yardımcı olur.',
+    supportStarButton: 'GitHub’da yıldız ver',
+    supportFeedback: 'Bir sorun bildirin veya fikir önerin',
+    supportFeedbackHint:
+      'Hata bildirimleri ve özellik istekleri sırada ne olacağını belirler.',
+    supportFeedbackButton: 'Issue aç',
+    supportTranslate: 'Çeviriye yardım edin',
+    supportTranslateHint:
+      'Downtify’ı kendi dilinize taşıyın veya mevcut bir çeviriyi iyileştirin.',
+    supportTranslateButton: 'Nasıl çevrilir',
+    diagnostics: 'Tanılamayı dışa aktar',
+    diagnosticsHint:
+      'Hata bildirimi veya yapay zekâ sohbeti için son günlükleri (logs) ve ayarlarınızı içeren bir metin dosyası. Parolalar, anahtarlar, tokenlar ve e-posta adresleri kaldırılır; herkese açık paylaşmadan önce kontrol edin.',
+    diagnosticsDownload: 'İndir',
     users: 'Kullanıcılar',
     activity: 'Etkinlik',
     personalHint:
       'Yalnızca sizin: hesabınızla her tarayıcıya gelir ve başka kimse için bir şey değiştirmez.',
+    notifications: 'Bildirimler',
     server: 'Sunucu',
     networkGroup: 'Ağ',
     networkHint: 'Bu sunucuya nasıl erişilir. Bunu yalnızca yöneticiler görür.',
     experimental: 'Deneysel',
     experimentalHint:
       'Mobil uygulamalar hâlâ geliştiriliyor. Android uygulamasının henüz yayımlanmış bir sürümü yok ve eşleme ile yayın akışının çalışma biçimi Downtify sürümleri arasında değişebilir.',
+    slskdOutagePause: 'slskd çalışmadığında indirmeleri duraklat',
+    slskdOutagePauseHint:
+      'slskd’nin arayamadığı (çevrimdışı ya da Soulseek ağından kopuk) bu kadar parça art arda gelince, kuyruk bunları YouTube’dan indirmek yerine duraklar ve bildirim kanallarına haber verilir. slskd geri gelince kendiliğinden devam eder. 0 bunu kapatır.',
+    ytdlpTitle: 'yt-dlp',
+    ytdlpHint:
+      'YouTube’dan indiren program. YouTube sık değişir ve o zaman eski bir yt-dlp güncellenene kadar her indirmede başarısız olur.',
+    ytdlpRunning: 'Kullanımda: {version}',
+    ytdlpFromImage: 'yerleşik',
+    ytdlpFromUpdate: 'güncellendi',
+    ytdlpLatest: 'En yeni: {version}',
+    ytdlpChecked: 'kontrol edildi {when}',
+    ytdlpAuto: 'yt-dlp’yi kendiliğinden güncelle',
+    ytdlpAutoHint:
+      'Downtify günde bir kez daha yeni bir yt-dlp arar, PyPI’dan indirir, yayımlanan sağlama toplamıyla doğrular ve bir YouTube videosunda dener. Yalnızca testi geçen sürüm kullanılır; öncekisi saklanır.',
+    ytdlpAutoRestart: 'Sakin olduğunda yeniden başlat',
+    ytdlpAutoRestartHint:
+      'Yeni yt-dlp, Downtify başlarken yüklenir. Bu açıkken Downtify, hiçbir şey indirilmiyor ya da çalışmıyorken kendiliğinden yeniden başlar.',
+    ytdlpCheck: 'Şimdi kontrol et',
+    ytdlpChecking: 'Kontrol ediliyor…',
+    ytdlpDownloading: 'İndiriliyor…',
+    ytdlpTesting: 'Deneniyor…',
+    ytdlpRestart: 'Şimdi yeniden başlat',
+    ytdlpRestarting: 'Downtify yeniden başlatılıyor…',
+    ytdlpPending:
+      'yt-dlp {version} hazır ve bir sonraki yeniden başlatmada yüklenecek.',
+    ytdlpPendingImage:
+      'Yerleşik yt-dlp bir sonraki yeniden başlatmada yeniden yüklenecek.',
+    ytdlpUsePrevious: '{version} sürümüne dön',
+    ytdlpUseImage: 'Yerleşik sürümü kullan',
+    ytdlpUseImageConfirm:
+      'Downtify ile gelen yt-dlp’ye dönülsün mü? Kendiliğinden güncelleme de kapatılır.',
+    ytdlpUpdateOut:
+      'yt-dlp {version} çıktı. Bir sonraki Downtify sürümünden önce kullanmak için kendiliğinden güncellemeyi aç.',
+    ytdlpFailing:
+      'YouTube indirmeleri sürekli başarısız oluyor (art arda {count}). Son hata: {error}',
+    ytdlpBootError: 'Güncellenen yt-dlp yüklenemedi: {error}',
+    ytdlpNightly: 'gecelik sürüm',
+    ytdlpRepair: 'Şimdi onar',
+    ytdlpRepairing: 'Onarılıyor…',
+    ytdlpInstallingDeno: 'Deno kuruluyor…',
+    ytdlpRepairHint:
+      'YouTube indirmeleri sürekli başarısız olduğunda Downtify bunları kendisi onarır: yt-dlp önbelleğini temizler ve yt-dlp\'nin kendi oynatıcı istemcilerini dener; güncelleme açıksa en yeni yt-dlp sürümünü, ardından gecelik sürümünü ve daha yeni bir Deno\'yu da dener. "Şimdi onar" aynısını hemen yapar.',
+    ytdlpRepaired: 'Son onarım {when}: {text}',
+    ytdlpNotRepaired: '{when} yapılan son onarım işe yaramadı: {text}',
+    ytdlpDeno: 'Deno {version}',
+    ytdlpDenoMissing: 'Deno bulunamadı',
+    ytdlpClientsYtdlp:
+      "Downtify'ın listesi çalışmayı bıraktığı için indirmeler yt-dlp'nin kendi oynatıcı istemcilerini kullanıyor.",
+    ytdlpUseOwnClients: "Downtify'ın istemcilerini kullan",
+    ytdlpNotify:
+      'Ayarlar > Bildirimler, YouTube indirmeleri sürekli başarısız olduğunda, yt-dlp güncellendiğinde ve çerezlerin oturumu kapandığında sana haber verebilir.',
+    diskSpaceGroup: 'Disk alanı',
+    minFreeSpace: 'Boş alan bunun altına düşünce indirmeleri duraklat (GB)',
+    minFreeSpaceHint:
+      'İndirme ve veri klasörlerinde her 30 saniyede bir kontrol edilir. Bundan 1 GB fazla boş alan olunca indirmeler kendiliğinden devam eder. 0 bunu kapatır.',
+    themeGrey: 'Gri',
+    slskdOutagePause: 'slskd çalışmadığında indirmeleri duraklat',
+    slskdOutagePauseHint:
+      'slskd’nin arayamadığı (çevrimdışı ya da Soulseek ağından kopuk) bu kadar parça art arda gelince, kuyruk bunları YouTube’dan indirmek yerine duraklar ve bildirim kanallarına haber verilir. slskd geri gelince kendiliğinden devam eder. 0 bunu kapatır.',
   },
   shortcuts: {
     title: 'Klavye kısayolları',
@@ -1213,9 +3188,14 @@ export default {
   auth: {
     signInTitle: 'Downtify’a giriş yap',
     signInBody: 'Kullanıcı adınız ve parolanızla giriş yapın.',
+    signInBodyOidcOnly: 'Kimlik sağlayıcınızla giriş yapın.',
     username: 'Kullanıcı adı',
     password: 'Parola',
     signIn: 'Giriş yap',
+    oidcSignIn: 'Kimlik sağlayıcısıyla devam et',
+    or: 'veya',
+    oidcFailed:
+      'Kimlik sağlayıcısıyla giriş yapılamadı. Lütfen tekrar deneyin.',
     wrongPassword: 'Kullanıcı adı veya parola yanlış',
     tooMany: 'Çok fazla deneme. Birkaç dakika bekleyip tekrar deneyin.',
     forgotHint:
@@ -1226,6 +3206,205 @@ export default {
     noticeKeptPassword: 'daha önce belirlediğiniz parola',
     noticeChange: 'Ardından parolayı Ayarlar → Genel bölümünden değiştirin.',
     noticeOk: 'Anladım',
+  },
+  companion: {
+    title: 'Spotify yardımcısı',
+    hint: "İzlemelerin, Downtify'ın girişsiz gördüğü genel sürümü değil, Spotify'ın kişisel mixlerinin (Daily Mix, Discover Weekly, ruh hali mixleri…) senin sürümünü takip etmesini sağlar. Yardımcı, Spotify'a giriş yaptığın bir tarayıcıda (bilgisayarında ya da sunucundaki bir tarayıcı konteynerinde) bunları okuyan bir tarayıcı uzantısıdır. Spotify girişin o tarayıcıda kalır.",
+    enable: 'Kişisel mixleri yardımcıyla oku',
+    enableHint:
+      'Açıkken kişisel mixler asla girişsiz okunmaz: yardımcı okuyamazsa beklerler.',
+    status: 'Durum',
+    status_off: 'Kapalı',
+    status_never_connected: 'Uzantı bekleniyor',
+    status_ready: 'Hazır',
+    status_signed_out: "Spotify'dan çıkış yapıldı",
+    status_no_player: 'Spotify sekmesi yok',
+    status_other_account: 'Başka hesap',
+    status_away: 'Haber yok',
+    status_error: 'Bir şeyler ters gitti',
+    signedInAs: '{name} olarak giriş yapıldı',
+    lastSeen: 'son haber {when}',
+    counts: '{mixes} kişisel mix · {due} sırası gelen · bugün {reads} okundu',
+    readingNow: '{name} okunuyor…',
+    nextSlot: 'Sonraki zaman dilimi: {name}, {time}',
+    otherAccount:
+      'Yardımcının tarayıcısı {expected} değil, {name} olarak giriş yapmış. Tekrar giriş yapana ya da buradan değiştirene kadar kişisel mix izlemelerin bekler.',
+    useAccount: 'Bunun yerine {name} için oku',
+    slots: 'Zaman dilimleri',
+    slotsHint:
+      'Mixler yalnızca bu dilimlerde, birer birer ve dilime yayılarak okunur. Koltuk, bir dilimin kaç mix okuyabileceğidir.',
+    slotName: 'Ad',
+    slotNamePlaceholder: 'Dilim {n}',
+    start: 'Başlangıç',
+    end: 'Bitiş',
+    seats: 'Koltuk',
+    days: 'Günler',
+    removeSlot: 'Bu dilimi kaldır',
+    addSlot: 'Zaman dilimi ekle',
+    seatsUsed: 'Şu an açık: {seats} koltuktan {used} kullanıldı',
+    kind_daily: 'Daily Mixler',
+    kind_weekly: 'Discover Weekly ve Release Radar',
+    kind_mixes: 'Diğer mixler ve radyolar',
+    problemDays: 'En az bir gün seç.',
+    problemKinds: 'En az bir mix türü seç.',
+    problemTimes: 'Başlangıç ve bitiş farklı olmalı.',
+    minGap: 'İki okuma arasındaki en kısa ara',
+    minGapHint: 'Saniye (20 ile 3600 arası).',
+    awayAlert: 'Bu kadar sessiz kalırsa bana haber ver',
+    awayAlertHint:
+      "Saat. Çıkışlar, hesap değişiklikleri ve geri dönüşü gibi 'Spotify yardımcısı' bildirimi olarak gelir (Ayarlar > Bildirimler).",
+    save: 'Kaydet',
+    saved: 'Kaydedildi',
+    download: 'Yardımcıyı indir',
+    downloadHint:
+      "Bu sunucunun adresi ve yeni bir anahtarla birlikte ZIP olarak tarayıcı uzantısı (anahtar Eşleşmiş uygulamalar'da görünür, oradan iptal edebilirsin). Gizli tut. Açılmış klasörü Chrome, Brave ya da Edge'e (Uzantılar > Geliştirici modu > Paketlenmemiş öğe yükle) ya da sunucundaki bir tarayıcı konteynerine yükle.",
+    guide: 'Kurulum rehberi',
+    badgeYours: 'Senin sürümün',
+    badgeYoursHint:
+      'Tek bir dinleyici için yapılmış bir Spotify mixi; Spotify yardımcısı senin sürümünü okudu.',
+    badgeHeld: 'Beklemede',
+    badgeHeldHint:
+      'Tek bir dinleyici için yapılmış bir Spotify mixi. Spotify yardımcısı şu an okuyamıyor, bu yüzden bekliyor: Ayarlar > Uygulamalar > Spotify yardımcısı.',
+    agent: 'Bir yapay zekâ ajanıyla kur',
+    agentHint:
+      'Sunucundaki bir yapay zekâ ajanı (Hermes, OpenClaw, Claude Code…) için talimatlar: yardımcıyı oradaki bir tarayıcıya, tarayıcı konteynerine veya headless Chromium’a kurar ve çalıştığını kontrol eder. Bir gün geçerli özel bir bağlantı içerir: ajan uzantıyı bununla indirir ve durumunu görür. Spotify’a yine sen giriş yaparsın; ajana şifreni asla istememesi söylenir.',
+    agentAddress: 'Tarayıcının kullanacağı adres',
+    agentAddressHint:
+      'İsteğe bağlı. Bu sayfanın adresi için boş bırak. Konteynerden localhost değil, sunucunun ağ adresini kullan.',
+    agentMake: 'Talimat oluştur',
+    agentReady:
+      'Bunu yapay zekâ ajanına yapıştır. Bağlantısı {time} saatine kadar geçerli; gizli tut.',
+    agentCopy: 'Kopyala',
+    agentCopied: 'Kopyalandı',
+  },
+  aurral: {
+    title: 'Aurral',
+    hint: "Aurral'ın Downtify üzerinden müzik indirmesine izin verin. İsteğe bağlı: açana kadar hiçbir şey değişmez.",
+    enable: 'Aurral, Downtify üzerinden indirsin',
+    enableHint:
+      "Aurral'ın Downtify eklentisi o zaman burada arama yapıp şarkı ve albüm alabilir. İndirmeleri kitaplığınıza değil kendi klasörüne gider ve Aurral aldığında silinir.",
+    key: 'Aurral için anahtar',
+    keyHint:
+      "Bu sunucunun adresiyle birlikte Aurral'daki Downtify eklentisinin ayarlarına yapıştırın. Eşlenen uygulamalar altında görünür, oradan iptal edebilirsiniz.",
+    makeKey: 'Anahtar oluştur',
+    plugin: 'Aurral eklentisi',
+    keyOnce: 'Şimdi kopyalayın: bir daha gösterilmez.',
+    copy: 'Kopyala',
+    copied: 'Kopyalandı',
+  },
+  subsonic: {
+    title: 'Subsonic uygulamaları',
+    hint: 'Kitaplığını Symfonium, Feishin, DSub veya Substreamer gibi Subsonic ve OpenSubsonic uygulamalarında dinle.',
+    enable: 'Subsonic API',
+    enableHint:
+      'Subsonic uygulamaları aşağıda oluşturulan bir uygulama şifresiyle giriş yapar. Kapalıyken hiçbir Subsonic uygulaması çalışmaz.',
+    online: 'YouTube Music’te de ara',
+    onlineHint:
+      'Bir Subsonic uygulamasındaki arama henüz indirilmemiş şarkıları da listeler. Hemen çalarlar ve birine yıldız vermek onu indirir.',
+    off: 'Bir yönetici bu sunucuda Subsonic API’yi kapattı.',
+    connect: 'Uygulama bağla',
+    connectHint:
+      'Uygulamada bu adres, kullanıcı adın ve bir uygulama şifresiyle bir Subsonic (veya OpenSubsonic) sunucusu ekle.',
+    server: 'Sunucu adresi',
+    username: 'Kullanıcı adı',
+    appName: 'Uygulama adı',
+    appNamePlaceholder: 'Telefonumdaki Symfonium',
+    make: 'Uygulama şifresi oluştur',
+    password: 'Uygulama şifresi',
+    passwordOnce:
+      'Şimdi kopyala: bir daha gösterilmez. Downtify şifren Subsonic uygulamalarında çalışmaz.',
+    copy: 'Kopyala',
+    copied: 'Kopyalandı',
+    listed:
+      'Her uygulama şifresi Eşleştirilmiş uygulamalar altında listelenir; oradan eşleştirmeyi kaldırabilirsin.',
+  },
+  listenbrainz: {
+    title: 'ListenBrainz',
+    hint: 'Dinlediğin şarkıları ListenBrainz profiline gönder: Downtify’da, uygulamalarında ve Downtify’a bağlı Subsonic uygulamalarında. Yalnızca kendi dinlemelerin, kendi token’ınla.',
+    navidrome: 'Navidrome dinlemelerini zaten ListenBrainz’e gönderiyor mu?',
+    navidromeHint:
+      'Navidrome’da ListenBrainz scrobbling’i açtıysan bunu aç. O zaman Downtify hiçbir şey göndermez ve işi Navidrome’a bırakır.',
+    navidromeOn:
+      'Downtify dinlemelerini göndermeyecek. Navidrome yalnızca Navidrome’a bağlı uygulamalarda dinlediklerini gönderir: Downtify’da, Downtify uygulamalarında veya Downtify’a bağlı Subsonic uygulamalarında çalınan şarkılar Navidrome’dan geçmez, bu yüzden ListenBrainz’e ulaşmaz. Downtify’ın bunları da göndermesi için bunu kapat; hiçbir şey iki kez sayılmaz.',
+    enable: 'Dinlemelerimi ListenBrainz’e gönder',
+    enableHint:
+      'Bir şarkı, yarısı (veya dört dakikası) çalındığında sayılır; İstatistikler sayfandaki gibi.',
+    enableNoToken: 'Önce aşağıya ListenBrainz kullanıcı token’ını kaydet.',
+    enableNavidrome: 'Navidrome dinlemelerini gönderirken kapalı.',
+    token: 'Kullanıcı token’ı',
+    tokenHint:
+      'Bu sunucuda yalnızca hesabın için saklanır ve bir daha gösterilmez.',
+    tokenWhere: 'Kullanıcı token’ını şuradan kopyala:',
+    tokenPlaceholder: 'Kullanıcı token’ını yapıştır',
+    save: 'Kontrol et ve kaydet',
+    remove: 'Kaldır',
+    server: 'Sunucu adresi (isteğe bağlı)',
+    serverHint:
+      'listenbrainz.org için boş bırak. Yalnızca ListenBrainz API’sini kullanan kendi sunucun için doldur.',
+    connected: '{name} olarak bağlı.',
+    sent: {
+      one: '{count} dinleme gönderildi, sonuncusu {when}.',
+      other: '{count} dinleme gönderildi, sonuncusu {when}.',
+    },
+    pending: {
+      one: '{count} dinleme gönderilmeyi bekliyor.',
+      other: '{count} dinleme gönderilmeyi bekliyor.',
+    },
+    retrying:
+      'Geçen sefer ListenBrainz’e ulaşılamadı. Bekleyen dinlemeler saklanır ve sonra gönderilir.',
+    refused:
+      'ListenBrainz token’ını reddetti, bu yüzden hiçbir şey gönderilmiyor. Güncel token’ını yeniden kaydet.',
+    tokenRefused:
+      'ListenBrainz bu token’ı reddetti. Tamamını kopyaladığından emin ol.',
+    tokenBad: 'Bu bir ListenBrainz kullanıcı token’ına benzemiyor.',
+    serverBad: 'Sunucu adresi http:// veya https:// ile başlamalı.',
+    unreachable:
+      'Token’ı kontrol etmek için ListenBrainz’e ulaşılamadı. Daha sonra tekrar dene.',
+    discovery: {
+      title: 'Haftalık çalma listeleri',
+      hint: 'ListenBrainz dinlediklerinden sana çalma listeleri hazırlar. Birini takip et; Downtify şarkılarını indirir ve her yeni liste çıktığında onu izler.',
+      needToken:
+        'Önce yukarıda ListenBrainz kullanıcı jetonunu kaydet: Downtify listelerini ListenBrainz adından bulur.',
+      watch: 'Takip et',
+      open: 'Takibi aç',
+      oldSongs: 'Listeden çıkan şarkılar',
+      weeks: 'Temizlemeden önceki hafta',
+      counts:
+        'Listeden çıkanlar: {out} bekliyor, {kept} tutuldu, {trashed} müzik çöp kutusuna taşındı.',
+      kinds: {
+        weeklyExploration: 'Weekly Exploration',
+        weeklyJams: 'Weekly Jams',
+        dailyJams: 'Daily Jams',
+      },
+      kindHints: {
+        weeklyExploration:
+          'Zevkine göre seçilmiş, henüz dinlemediğin şarkılar. Her pazartesi yenilenir.',
+        weeklyJams:
+          'Zaten bildiğin ve sevdiğin şarkılar. Her pazartesi yenilenir.',
+        dailyJams:
+          'Bildiğin şarkılardan günlük bir karışım. Her gün yenilenir.',
+      },
+      modes: {
+        keep: 'Tut',
+        unless_kept: 'Tutmadıysam temizle',
+        unless_played: 'Dinlemediysem temizle',
+      },
+      modeHints: {
+        keep: 'Her şarkı listeden çıktıktan sonra kitaplığında kalır. Hiçbir şey silinmez.',
+        unless_kept:
+          'Bir şarkı listeden çıktıktan {weeks} hafta sonra müzik çöp kutusuna gider; beğendiysen, yıldızladıysan ya da puanladıysan, en az {plays} kez dinlediysen veya başka bir liste, takip ya da hesapta varsa kalır.',
+        unless_played:
+          'Aynısı, ama bir dinleme yeter: bir şarkı listeden çıktıktan {weeks} hafta sonra yalnızca hiç dinlemediysen, beğenmediysen, yıldızlamadıysan ya da puanlamadıysan ve başka hiçbir yerde yoksa müzik çöp kutusuna gider.',
+      },
+      notes: {
+        trashOff:
+          'Bu sunucuda müzik çöp kutusu açık değil, bu yüzden hiçbir şey silinmez. Sunucunun yöneticisi açar (belgelerdeki Müzik çöp kutusu bölümüne bak); içindeki şarkılar 30 gün boyunca geri yüklenebilir.',
+        notAdmin:
+          'Yalnızca bir yöneticinin takipleri şarkı temizler, bu yüzden bundan hiçbir şey silinmez.',
+        noNavidrome:
+          'Ayarlarda Navidrome kurulu değil, bu yüzden yalnızca Downtify’daki dinlemeler sayılır. Navidrome üzerinden dinliyorsan (örneğin Symfonium’da), o dinlemeler, yıldızlar ve puanlar da sayılsın diye Ayarlar → Navidrome’u aynı Navidrome hesabıyla kur.',
+      },
+    },
   },
   apps: {
     serverGroup: 'Bu sunucu',
@@ -1274,6 +3453,12 @@ export default {
     androidUnreleased:
       'Henüz hiçbir sürüm yayımlanmadı: uygulama hâlâ geliştirme aşamasında, dolayısıyla şimdilik kurulacak bir şey yok.',
     androidRepo: 'Depoyu görüntüle',
+    iosGroup: 'iOS için Downtify',
+    iosHint:
+      'Bu sunucudaki kitaplığınıza göz atmanızı ve müzik çalmanızı sağlayan iPhone ve iPad uygulaması.',
+    iosBody:
+      'Hesabınızla giriş yapın veya uygulamayı bu sayfadaki bir kodla eşleştirin. Kitaplığınıza göz atın, müzik çalın, çevrimdışı dinlemek için şarkıları kaydedin ve kilit ekranından oynatmayı kontrol edin.',
+    iosRepo: 'Depoyu görüntüle',
   },
   replace: {
     menu: 'Sesi değiştir…',
@@ -1281,7 +3466,8 @@ export default {
     body: 'Yanlış şarkı ya da sürüm mü? Doğrusunu seçin. Dosya adını, etiketlerini, kapağını ve sözlerini korur, çalma listelerinde kalır.',
     current: 'Şu an',
     search: 'Ara',
-    searchHint: 'Ya da bir YouTube veya YouTube Music bağlantısı yapıştırın.',
+    searchHint:
+      'Ya da bir YouTube, YouTube Music veya SoundCloud bağlantısı yapıştırın.',
     searchButton: 'Ara',
     results: 'Seçilecek sürümler',
     none: 'Bir şey bulunamadı. Başka sözcükler deneyin ya da bağlantı yapıştırın.',
@@ -1290,11 +3476,170 @@ export default {
     running: 'Ses değiştiriliyor…',
     done: 'Ses değiştirildi',
     failed: 'Ses değiştirilemedi',
+    handReplaced:
+      'Bu sesi {date} tarihinde elle değiştirdiniz. İndirmeler bu dosyayı olduğu gibi bırakır.',
+    unprotect: 'İndirmeler değiştirebilsin',
+    unprotected: 'İndirmeler bu dosyayı yeniden değiştirebilir',
+    uploading: 'Dosya yükleniyor…',
+    fileTitle: 'Ya da cihazınızdaki bir dosyayı kullanın',
+    fileHint:
+      'Bir {format} dosyası olduğu gibi kullanılır. Diğer ses dosyaları (MP3, FLAC, M4A, WAV…) {format} biçimine dönüştürülür.',
+    fileChoose: 'Dosya seç…',
+    fileOther: 'Başka bir dosya seç…',
+    fileConverted: '{format} biçimine dönüştürüldü',
     source: {
       'youtube-music': 'YouTube Music',
       youtube: 'YouTube',
       link: 'Bağlantı',
     },
+  },
+  backup: {
+    title: 'Yedekler',
+    hint: 'Ayarlar, seçenekleriyle birlikte her izleme ve kitaplıktaki her şarkının listesi (sanatçı, başlık, albüm, nereden geldiği). Müzik dosyaları değil: kaybolurlarsa geri yüklenen kurulum hangi şarkılara sahip olduğunu bilir ve onları yeniden indirir.',
+    schedule: 'Otomatik yedekler',
+    scheduleHint:
+      'En yeni {keep} yedek saklanır. Yenisi yazılıp doğrulanmadan en eskisi silinmez.',
+    every0: 'Kapalı',
+    every24: 'Günlük',
+    every72: '3 günde bir',
+    every168: 'Haftalık',
+    saved: 'Kayıtlı yedekler',
+    savedHint:
+      'settings.json’ın yanındaki backups klasöründe durur. Bu sunucunun dışında bir kopya için birini indirin. Ayarlarınızı parolalar ve API anahtarları dahil olduğu gibi içerir: gizli tutun.',
+    now: 'Şimdi yedekle',
+    done: 'Yedek kaydedildi',
+    failed: 'Son yedekleme başarısız oldu: {error}',
+    none: 'Henüz yedek yok.',
+    counts: 'İzlemeler: {watches} · Şarkılar: {songs} · {size}',
+    download: 'İndir',
+    restore: 'Geri yükle',
+    fromFile: 'Yedek dosyasından geri yükle',
+    fromFileHint:
+      'Bu veya başka bir Downtify’ın yedeğini yükleyin, örneğin yeni bir kuruluma. Burada zaten olan izlemelere dokunulmaz.',
+    part_settings: 'Ayarlar',
+    part_watches: 'İzlemeler',
+    part_songs: 'Kitaplıkta eksik şarkıları yeniden indir',
+    chooseFile: 'Yedek dosyası seç…',
+    confirmTitle: 'Bu yedek geri yüklensin mi?',
+    confirmBody:
+      'Geri gelecekler: {parts}. Mevcut ayarlarınız yedektekilerle değiştirilir.',
+    restored: 'Yedek geri yüklendi',
+    resultSettings: 'Ayarlar geri yüklendi',
+    resultWatches: '{added} izleme eklendi, {present} zaten vardı',
+    resultSongs: '{missing} şarkı eksik, {queued} indirme kuyruğunda',
+    resultNoSongs: 'Eksik şarkı yoktu',
+  },
+  notify: {
+    title: 'Bildirimler',
+    hint: 'Uzun görevler ve indirmeler hakkında Discord, ntfy, Gotify veya bir webhook’a gönderilen mesajlar. Siz açana kadar kapalı. Mesajlar İngilizcedir.',
+    enabled: 'Bildirim gönder',
+    enabledHint:
+      'Ana anahtar. Aşağıdaki her kanalın ayrıca kendi anahtarı var.',
+    progressEvery: 'İlerleme',
+    progressEveryHint:
+      'Çalışan bir görevin ilerlemesinin ne sıklıkla güncelleneceği. Discord’da her görev için tek mesaj düzenlenir; diğer kanallar her çeyrekte bir satır alır.',
+    channel_discord: 'Discord',
+    channel_discordHint:
+      'Bir webhook tek bir kanala yazar. Bir bot da yazar ve /status gibi komutlara yanıt verir.',
+    channel_ntfy: 'ntfy',
+    channel_ntfyHint:
+      'ntfy.sh veya kendi sunucunuz üzerinden ntfy uygulamasına anlık bildirim.',
+    channel_gotify: 'Gotify',
+    channel_gotifyHint: 'Gotify sunucunuza anlık bildirim.',
+    channel_webhook: 'Webhook',
+    channel_webhookHint:
+      'Herhangi bir adrese JSON POST. Bir Apprise API /notify adresi olduğu gibi çalışır.',
+    channelOn: 'Bu kanalı kullan',
+    discordMode: 'Downtify nasıl bağlanır',
+    discordModeHint:
+      'Webhook: yalnızca gönderir. Bot: gönderir ve komutlara yanıt verir; Discord Developer Portal’dan sunucunuza davet edilmiş bir bot gerekir.',
+    modeWebhook: 'Webhook (yalnızca gönderim)',
+    modeBot: 'Bot (gönderim + komutlar)',
+    webhookUrl: 'Webhook URL’si',
+    webhookUrlHint:
+      'Discord: kanal ayarları → Entegrasyonlar → Webhook’lar → Webhook URL’sini kopyala. Sunucuda saklanır, bir daha gösterilmez.',
+    botToken: 'Bot token’ı',
+    botTokenHint:
+      'Discord Developer Portal → uygulamanız → Bot → Reset token. Sunucuda saklanır, bir daha gösterilmez.',
+    channelId: 'Kanal ID',
+    channelIdHint:
+      'Botun yazdığı ve yanıtladığı yer. Discord’da Geliştirici Modu’nu açın, sonra kanala sağ tıklayın → Kanal ID’sini kopyala.',
+    commands: 'Komutlara yanıt ver',
+    commandsHint:
+      'Komutlar yalnızca okur: Discord’daki kimse Downtify’da bir şey başlatamaz, durduramaz veya değiştiremez.',
+    allowedUsers: 'İzinli kullanıcılar',
+    allowedUsersHint:
+      'Komutları kullanabilecek Discord kullanıcı ID’leri, boşlukla ayrılmış. Boş: kanaldaki herkes.',
+    botState: 'Bot',
+    bot_off: 'Kapalı',
+    bot_connecting: 'Bağlanıyor…',
+    bot_connected: 'Bağlı',
+    bot_error: 'Durdu',
+    invite: 'Botu sunucunuza davet edin',
+    commandList: 'Kanalda gönderebileceğiniz komutlar:',
+    server: 'Sunucu',
+    topic: 'Konu',
+    topicHint:
+      'Herkese açık bir sunucuda konuyu bilen herkes okuyabilir: tahmin edilmesi zor bir şey seçin.',
+    accessToken: 'Erişim token’ı',
+    optional: 'İsteğe bağlı.',
+    appToken: 'Uygulama token’ı',
+    appTokenHint:
+      'Gotify → Apps → Create application. Sunucuda saklanır, bir daha gösterilmez.',
+    genericHint:
+      'Sunucuda saklanır, bir daha gösterilmez. Gövdede title, body, type, event ve fields vardır.',
+    what: 'Ne gönderilsin',
+    whatHint: 'Görevleri, hangi anlarını ve diğer olayları seçin.',
+    group_tasks: 'Görevler',
+    group_phases: 'Ne zaman',
+    group_events: 'Diğer olaylar',
+    task_doctor: 'Doktor',
+    task_upgrade: 'Kütüphane yükseltmesi (kapaklar, şarkı sözleri, etiketler)',
+    task_ratings: 'Yıldız puanları',
+    task_wanted: 'Eksikleri tamamlama',
+    task_backup: 'Yedekler',
+    task_loudness: 'Ses yüksekliği ölçümü',
+    task_low_bitrate: 'Düşük bit hızı raporu: daha iyi kopyaları arama',
+    task_youtube_upgrade: 'YouTube indirmelerini iyileştir',
+    task_covers: 'Çalma listesi ve albüm kapaklarını iyileştir',
+    phase_start: 'Başladı',
+    phase_progress: 'İlerleme',
+    phase_finish: 'Bitti',
+    phase_fail: 'Başarısız',
+    event_download_failed: 'İndirme başarısız',
+    event_download_done: 'İndirilen şarkılar',
+    event_new_releases: 'Yeni yayınlar bulundu',
+    event_watch_done: 'Takiplerin indirmeleri',
+    event_spotify_companion:
+      'Spotify yardımcısı: çıkış, başka hesap, sessiz ya da geri döndü',
+    event_youtube_cookies:
+      'YouTube çerezleri: çıkış yapıldı ya da yeniden giriş yapıldı',
+    test: 'Test',
+    testHint:
+      'Yukarıda doldurulanla, kaydedilmiş olsun ya da olmasın, şimdi bir mesaj gönderir.',
+    sendTest: 'Test gönder',
+    testSent: 'Test mesajı gönderildi',
+    testFailed: 'Test başarısız: {error}',
+    lastError: 'Son mesaj başarısız: {error}',
+    secretSaved: 'Kaydedildi (değiştirmek için yazın)',
+    remove: 'Kaldır',
+    save: 'Bildirimleri kaydet',
+    saved: 'Bildirimler kaydedildi',
+    unsaved: 'Kaydedilmemiş değişiklikler',
+    event_slskd_outage:
+      'slskd Soulseek dışında: indirmeler duraklatıldı ya da sürdürüldü',
+    event_ytdlp:
+      'yt-dlp: YouTube indirmeleri başarısız ya da yeniden çalışıyor, güncellendi, yeni sürüm çıktı',
+    event_youtube_cookies:
+      'YouTube çerezlerinin oturumu kapandı ya da giriş isteniyor',
+    event_watch_failing: 'Bir takip okunamıyor ya da yeniden çalışıyor',
+    event_disk_space:
+      'Disk neredeyse dolu: indirmeler duraklatıldı ya da sürdürüldü',
+    event_memory: 'Bellek dolu: ağır işler bekliyor',
+    event_maintenance:
+      'Bakım: bir iş sırasını bekliyor, başlayamıyor ya da yeniden başlatma onu durdurdu',
+    event_spotify:
+      'Spotify oynatıcısını değiştirdi: kendiliğinden düzeltildi ya da bozuldu',
   },
   port: {
     label: 'Port',
@@ -1404,6 +3749,7 @@ export default {
     lastSignIn: '{when} giriş yaptı',
     neverSignedIn: 'hiç giriş yapmadı',
     defaultPassword: 'varsayılan parola',
+    folder: 'klasör {folder}',
     tracksStat: { one: '{count} parça', other: '{count} parça' },
     likesStat: { one: '{count} beğeni', other: '{count} beğeni' },
     playlistsStat: {
@@ -1443,6 +3789,8 @@ export default {
       unlike: 'Kaldırılan beğeniler',
       delete: 'Silinen dosyalar',
       audio_replaced: 'Değiştirilen sesler',
+      album_compilation: 'İşaretlenen derlemeler',
+      lyrics_offset: 'Söz zamanlaması ayarlandı',
       library_hidden: 'Kullanıcılardan gizlenen öğeler',
       library_shown: 'Kullanıcılara gösterilen öğeler',
       device_paired: 'Eşlenen uygulamalar',
@@ -1463,6 +3811,9 @@ export default {
       unlike: 'beğeniyi kaldırdı: {what}',
       delete: 'sildi: {what}',
       audio_replaced: 'şunun sesini değiştirdi: {what}',
+      album_compilation:
+        '{what} albümünün Çeşitli Sanatçılar derlemesi olup olmadığını değiştirdi',
+      lyrics_offset: '{what} için söz zamanlamasını ayarladı',
       library_hidden: '{what} öğesini kullanıcılardan gizledi',
       library_shown: '{what} öğesini kullanıcılara gösterdi',
       device_paired: 'eşledi: {what}',
@@ -1570,13 +3921,17 @@ export default {
     playbackSpeed: 'Oynatma hızı',
   },
   confirm: {
+    stopWatchingManyTitle: {
+      one: '{count} takip durdurulsun mu?',
+      other: '{count} takip durdurulsun mu?',
+    },
     deleteTrackTitle: '“{title}” silinsin mi?',
     deleteTracksTitle: '{count} parça silinsin mi?',
     deleteTracksBody:
       'Dosyalar diskten kaldırılır. Bunları içeren çalma listeleri güncellenir.',
     deletePlaylistTitle: '“{name}” çalma listesi silinsin mi?',
     deletePlaylistBody:
-      'Parçaları — başka listelerin kullandıkları dahil — M3U dosyasıyla birlikte diskten kaldırılır.',
+      'M3U dosyası ve paylaşılmayan ses dosyaları diskten silinir. Başka bir çalma listesinde veya sanatçı takibinde kullanılan parçalar korunur.',
     deleteManualPlaylistBody:
       'Çalma listesi kaldırılır. Parçalar kitaplığında kalır.',
     clearQueueTitle: 'Kuyruk temizlensin mi?',
@@ -1596,7 +3951,46 @@ export default {
     removeArtistArtBody:
       'Bu yalnızca kaydedilen görsel dosyasını kaldırır — başka hiçbir şeyi etkilemez.',
   },
+  videos: {
+    watch: '{name} izle',
+    watchedShare: 'İzlendi',
+    listen: 'Şarkıyı dinle',
+    goToAlbum: 'Albüme git',
+    goToArtist: 'Sanatçıya git',
+    play: 'Oynat',
+    resumeFrom: '{time} noktasından devam et',
+    shuffleAll: 'Karışık çal',
+    scrollBack: 'Geri kaydır',
+    scrollOn: 'İleri kaydır',
+    loading: 'Yükleniyor…',
+    failed: 'Bu video oynatılamadı',
+    next: 'Sonraki video',
+    previous: 'Önceki video',
+    close: 'Geri',
+    resumedAt: '{time} noktasından devam ediliyor',
+    startOver: 'Baştan başla',
+    upNextIn: '{seconds} sn sonra sıradaki',
+    upNext: 'Sıradaki',
+    seek: 'Konum',
+    fullscreen: 'Tam ekran',
+    exitFullscreen: 'Tam ekrandan çık',
+    loadFailed: 'Videolar yüklenemedi',
+    emptyTitle: 'Henüz müzik videosu yok',
+    emptyBody:
+      'Arama sonuçlarından bir şarkının müzik videosunu kaydet ya da her indirmenin videosunu da getirmesini sağla.',
+    emptySearch: 'Ara',
+    emptySettings: 'Müzik videosu ayarları',
+    latest: 'En son video',
+    continueWatching: 'İzlemeye devam et',
+    all: 'Tüm videolar',
+    filter: 'Videoları filtrele',
+    unknownArtist: 'Bilinmeyen sanatçı',
+  },
   toast: {
+    musicVideoSaved: 'Müzik videosu “{title}” ile kaydedildi',
+    musicVideoSongQueued:
+      '“{title}” sıraya alındı — müzik videosu ardından gelecek',
+    musicVideoNoSong: 'Bu videonun şarkısı YouTube Music’te bulunamadı',
     playingNext: {
       one: 'Sıradaki olarak çalacak',
       other: '{count} parça sırada',
@@ -1640,5 +4034,905 @@ export default {
   },
   source: {
     from: '{source} kaynağından indirildi',
+  },
+  doctor: {
+    formatsTitle: 'Dönüştürülecek biçimler',
+    formatsHint:
+      'Kütüphanede istemediğin biçimlerdeki dosyalar; örneğin biçim kurallarını koymadan önceki FLAC’lar. Her biri indirme kalitende bir MP3 olur ve yinelenen birleştirmesindeki gibi çalma listelerini, beğenilerini ve izlemelerini devralır.',
+    formatsPick: 'Biçimler',
+    formatsPickHint:
+      'Aranacak biçimleri seç. Kayıpsız bir biçim (FLAC, WAV, AIFF, APE, WavPack) MP3 320’ye dönüşünce aynı duyulur; kayıplı biri (M4A, OGG, Opus) yeniden dönüşünce biraz kaybeder.',
+    formatsFind: 'Dosyaları bul',
+    formatsNone: 'Kütüphanede {formats} dosyası yok.',
+    formatsFound: '{formats} dosyaları: {count}, toplam {size}.',
+    formatsEstimate:
+      'MP3 {bitrate}k olarak: yaklaşık {size}, yaklaşık {saved} tasarruf.',
+    formatsDuplicatesFirst:
+      'Her şarkı yalnızca bir kez dönüşsün diye önce yinelenen şarkıları birleştir.',
+    formatsLeftovers:
+      '{count} {formats} dosyası daha ({size}) slskd indirme klasöründe duruyor. Kitaplık sayfası bunları sayar, ama bunlar kitaplık şarkısı değil, slskd kalıntılarıdır: «slskd kalıntıları» bölümü kitaplıkta zaten olanları kaldırır.',
+    formatsListLabel: 'Dönüştürülecek dosyalar',
+    formatsAbout: 'yaklaşık {size}',
+    formatsConvert: 'MP3 {bitrate}k’ye dönüştür ({count})',
+    formatsConvertTitle: 'Bu dosyalar dönüştürülsün mü?',
+    formatsConvertBody:
+      'Dönüştürülecek dosyalar: {count}. Her biri aynı etiket, kapak ve sözlerle {bitrate}k MP3 olur, çalma listelerini, beğenilerini ve izlemelerini devralır; orijinal {where} gider. Biraz sürebilir; dosyalar arasında durdurabilirsin.',
+    formatsConvertConfirm: 'Dönüştür',
+    formatsConverted: 'Dönüştürülen: {count}. Kazanılan: {saved}.',
+    formatsStopped: 'Durduruldu. Olduğu gibi bırakılan: {count}.',
+    formatsInTrash: 'Orijinaller 30 gün müzik çöp kutusunda.',
+    formatsDeleted: 'Orijinaller silindi.',
+    formatsFailed: 'Dönüştürülemedi, olduğu gibi bırakıldı: {count}',
+    broken: {
+      title: 'Bozuk şarkılar',
+      hint: 'Çalmayan şarkılar: boş dosyalar ya da ses olarak okunamayan dosyalar; çoğu zaman yarıda kalan bir indirmenin bıraktığı şey. Her biri herhangi bir şarkı gibi yeniden indirilebilir ve yeni dosya onun çalma listelerini, beğenilerini ve takiplerini devralır. Bitmemiş indirmelerin bıraktığı parçaları da bulur (.part, .ytdl, .webm).',
+      find: 'Bozuk şarkıları bul',
+      none: 'Bozuk şarkı yok.',
+      found: 'Bozuk şarkılar: {count}.',
+      unknownNote:
+        'Downtify bunların hangi şarkı olduğunu bilemiyor (kayıt, etiket ya da “Sanatçı - Başlık” adı yok), bu yüzden yeniden indirilemiyorlar: {count}.',
+      reasonEmpty: 'boş dosya',
+      reasonUnreadable: 'ses olarak okunamıyor',
+      reasonDamaged: 'bozuk çalıyor',
+      thorough: 'Kapsamlı kontrol: her şarkıyı bir kez çöz',
+      thoroughHint:
+        'Okunabilen ama bozuk çalan şarkıları da bulur (belirtilenden çok daha kısa ya da kod çözme hatalarıyla dolu); YouTube’un Premium Opus akışı bazen böyle gelir. Yavaş: küçük bir sunucuda tüm kitaplığı çözmek saatler sürebilir. Her seferinde gerekmez; art arda kötü YouTube indirmelerinden sonra ya da ara sıra çalıştırın.',
+      unknown: 'bilinmeyen şarkı',
+      listLabel: 'Bozuk şarkılar',
+      again: 'Yeniden indir ({count})',
+      againTitle: 'Bu şarkılar yeniden indirilsin mi?',
+      againBody:
+        'Yeniden indirilecek şarkılar: {count}. Her biri kaynaklarınızdan sizin sıranızla indirilir, yeni dosya bozuk olanın çalma listelerini, beğenilerini ve takiplerini devralır ve bozuk dosya {where} gider. İnmeyen bir şarkı dosyasını olduğu gibi korur. Biraz sürebilir; şarkılar arasında durdurabilirsiniz.',
+      againConfirm: 'Yeniden indir',
+      replaced: 'Yeniden indirildi: {count}.',
+      stopped: 'Durduruldu. Olduğu gibi bırakıldı: {count}.',
+      failed: 'Yeniden indirilemedi, olduğu gibi bırakıldı: {count}',
+      leftovers: 'Bitmemiş indirmelerden kalanlar: {count} · {size}',
+      leftoversNone: 'Bitmemiş indirmelerden kalan yok.',
+      leftoversRemove: 'Kalanları kaldır',
+      leftoversTitle: 'Bu kalanlar kaldırılsın mı?',
+      leftoversBody:
+        'Kalıcı olarak kaldırılacak dosyalar: {count} ({size}). Hiç bitmemiş indirmelerin parçalarıdır (.part, .ytdl, .webm…), şarkı değildir.',
+      leftoversConfirm: 'Kaldır',
+      leftoversRemoved: 'Kaldırıldı: {count} · {size}.',
+      badge: 'Düzeltilecek: {count}',
+      error: {
+        missing: 'dosya yok',
+        broken_plays: 'artık çalıyor',
+        broken_unknown: 'Downtify hangi şarkı olduğunu bilemiyor',
+        broken_download_failed: 'kaynaklarınızın hiçbirinde yoktu',
+      },
+    },
+    albums: {
+      title: 'Eksik albümler',
+      hint: 'Çalma listelerini içe aktarmanın bıraktığı gibi, yalnızca birkaç şarkısına sahip olduğunuz albümler. Her albüm Albümü tamamla’nın yaptığı gibi aranır (Deezer, yoksa YouTube Music) ve bir şarkı ancak o albümde varsa sayılır. Her aramanın bulduğu birkaç hafta saklanır, bu yüzden yeniden kontrol hızlıdır.',
+      scope: 'Kontrol edilecek albümler',
+      scopeEvery: 'Tüm albümler',
+      scopeAtLeast: 'En az {count} şarkı',
+      compilations: 'Derlemeleri dahil et (Various Artists)',
+      scopeHint:
+        'İlk kontrol, Deezer’in izin verdiği hızda her albümü arar; bu yüzden büyük bir kitaplık zaman alır, istediğiniz an durdurabilirsiniz. Sonraki kontroller yalnızca yeni albümleri arar.',
+      check: 'Albümleri kontrol et',
+      checked: {
+        one: '{count} albüm kontrol edildi · {when}',
+        other: '{count} albüm kontrol edildi · {when}',
+      },
+      count: {
+        incomplete: 'Eksik: {count}',
+        complete: 'Tam: {count}',
+        not_found: 'Bulunamadı: {count}',
+        failed: 'Kontrol edilemedi: {count}',
+        ignored: 'İlgilenmiyorum: {count}',
+      },
+      lookups: 'Şimdi arandı: {looked} · Önceki kontrollerden: {kept}',
+      stopped: 'Durduruldu. Kontrol edilmeyen: {count}.',
+      failedHint:
+        'Aranamadı (Deezer yanıt vermedi ve YouTube Music’te bir şey yoktu); daha sonra yeniden kontrol edin: {names}',
+      capped:
+        'Tamamlanmaya en yakın {count} albüm listelendi. Bazılarını indirin ya da bir kenara bırakın, sonra kalanlar için yeniden kontrol edin.',
+      none: 'Eksik albüm yok.',
+      selectAll: 'Tümünü seç ({count})',
+      selectHint:
+        'Eksiklerini indirmek için albümleri işaretleyin ya da şarkı veya başka bir sürüm seçmek için birini inceleyin.',
+      selectAlbum: '{title} seç',
+      listLabel: 'Eksik albümler',
+      owned: '{total} şarkıdan {owned}',
+      missing: {
+        one: '{count} eksik',
+        other: '{count} eksik',
+      },
+      queued: {
+        one: '{count} şarkı sırada',
+        other: '{count} şarkı sırada',
+      },
+      review: 'İncele',
+      ignore: 'İlgilenmiyorum',
+      ignoredToast: '{album} artık listelenmeyecek.',
+      ignored: 'İlgilenmiyorum: {count} (listelenmiyor)',
+      listAgain: 'Yeniden listele',
+      selected: {
+        one: '{count} albüm · eksik şarkılar: {songs}',
+        other: '{count} albüm · eksik şarkılar: {songs}',
+      },
+      download: {
+        one: '{count} eksik şarkıyı indir',
+        other: '{count} eksik şarkıyı indir',
+      },
+      downloadTitle: 'Eksik şarkılar indirilsin mi?',
+      downloadBody:
+        'İndirilecek şarkılar: {songs}, albümlerden: {count}. Kaynaklarınızdan sizin sıranızla indirilir ve Albümü tamamla’nın yaptığı gibi kendi albümlerine (ve klasörüne) girerler. Kontrolden sonra kitaplığa gelen şarkılar atlanır.',
+      downloadConfirm: 'İndir',
+      queuedToast: 'Sıraya eklenen şarkılar: {count} (albümler: {albums}).',
+      skippedOwned: 'Kontrolden beri zaten kitaplıkta: {count}.',
+      failedAlbums: 'Sıraya eklenmedi: {names}.',
+      badge: '{count} eksik',
+      error: {
+        albums_not_listed: 'son kontrolde yok',
+        albums_not_in_library: 'artık kitaplıkta değil',
+        albums_check_again: 'önce yeniden kontrol edin',
+        albums_edition_unknown: 'o sürüm bulunamadı',
+      },
+    },
+    convertError: {
+      missing: 'dosya yok',
+      convert_failed: 'ffmpeg okuyamadı',
+      convert_length: 'MP3 farklı uzunlukta çıktı',
+      convert_exists: 'bu adda bir MP3 zaten var',
+      convert_no_ffmpeg: 'ffmpeg kurulu değil',
+      convert_trash: 'müzik çöp kutusu klasörünü kapsamıyor',
+      convert_remove: 'orijinal kaldırılamadı, ikisi de tutuldu',
+      convert_playing: 'çalıyordu, bu yüzden olduğu gibi bırakıldı',
+      convert_busy:
+        '«Kitaplığı iyileştir» çalışıyordu, bu yüzden olduğu gibi bırakıldı; bitince yeniden dönüştür',
+      convert_error:
+        'beklenmedik bir şey ters gitti; ayrıntılar sunucu günlüğünde',
+      dedupe_missing: 'dosya yok',
+      dedupe_invalid: 'kütüphane dosyası değil',
+      dedupe_replacement_pending: 'Sesi değiştir hâlâ üzerinde çalışıyor',
+    },
+    title: 'Doktor',
+    intro:
+      'Downtify’ın yeni sürümleri sorunları o andan itibaren düzeltir, ancak eski bir sürümün yazdığı dosyalar ve listeler olduğu gibi kalır. Doktor bu kalıntıları bulur ve güvenli olduğunu kanıtlayabildiklerini onarır.',
+    checkup: 'Sağlık kontrolü',
+    checkupHint:
+      'slskd kalıntılarına, yinelenen şarkı ve listelere ve Navidrome’un gösterdiklerine bakar. Hiçbir şeyi değiştirmez.',
+    lastCheckup: 'Son kontrol: {when}',
+    runCheckup: 'Şimdi kontrol et',
+    stop: 'Durdur',
+    step: {
+      convert: 'Dosyalar dönüştürülüyor…',
+      convert_publish: 'Kütüphane güncelleniyor…',
+      broken_list: 'Kütüphanedeki dosyalar listeleniyor…',
+      broken_read: 'Her şarkı kontrol ediliyor…',
+      broken_decode: 'Her şarkı çözülüyor…',
+      redownload: 'Şarkılar yeniden indiriliyor…',
+      leftovers_clean: 'Kalanlar kaldırılıyor…',
+      albums_list: 'Kitaplık okunuyor…',
+      albums_check: 'Albümler aranıyor…',
+      starting: 'Başlıyor…',
+      library: 'Kitaplık okunuyor…',
+      playlists: 'Çalma listeleri okunuyor…',
+      duplicates: 'Yinelenen şarkılar aranıyor…',
+      monitor: 'İzlenen listeler kontrol ediliyor…',
+      navidrome: 'Navidrome’a soruluyor…',
+      pausing: 'Süren indirmelerin bitmesi bekleniyor…',
+      listing: 'slskd klasörü listeleniyor…',
+      verifying: 'Ses kitaplıkla karşılaştırılıyor…',
+      deleting: 'Kaldırılıyor…',
+      navidrome_scan: 'Navidrome’un yeniden taraması bekleniyor…',
+      dedupe_check: 'Kopyalar kontrol ediliyor…',
+      dedupe_relink: 'Çalma listeleri, beğeniler ve izlemeler taşınıyor…',
+      dedupe_remove: 'Diğer kopyalar kaldırılıyor…',
+      dedupe_group: 'Yinelenen şarkılar birleştiriliyor…',
+      dedupe_publish: 'Kütüphane güncelleniyor…',
+      merging: 'Listeler birleştiriliyor…',
+    },
+    slskdTitle: 'slskd kalıntıları',
+    slskdHint:
+      'Eski sürümler her Soulseek dosyasını kitaplığa kopyaladıktan sonra slskd klasöründe bırakırdı. Yalnızca sesi bir kitaplık şarkısıyla aynı olan dosya silinmek üzere önerilir.',
+    slskdLeftovers: 'slskd klasöründeki dosyalar',
+    slskdNotChecked: 'Saymak için sağlık kontrolünü çalıştırın.',
+    slskdInPlace:
+      'Dosyalar slskd klasöründe bırakılıyor, yani klasör kitaplığın parçası. Temizlenecek bir şey yok.',
+    slskdFound: 'Kitaplık şarkısı değil: {files} · {size}',
+    slskdCheck: 'İndirmeleri duraklat ve kontrol et',
+    slskdCheckTitle: 'slskd kalıntıları kontrol edilsin mi?',
+    slskdCheckBody:
+      'Önce indirmeler duraklatılır ve süren indirmeler tamamlanır, böylece karşılaştırma sırasında hiçbir şey yazılmaz. Onayınız olmadan hiçbir şey silinmez.',
+    queueHeld:
+      'Siz karar verirken indirmeler duraklatıldı. Bir saat sonra kendiliğinden devam eder.',
+    slskdKeepResume: 'Koru ve indirmelere devam et',
+    status: {
+      verified: 'Kitaplıkta aynısı var',
+      different: 'Benzer, aynı değil',
+      unmatched: 'Kitaplıkta yok',
+      unreadable: 'Okunamıyor',
+      recent: 'Yakın zamanda değişti',
+      missing: 'Yok',
+    },
+    slskdVerifiedHint:
+      'Her birinin sesi altında gösterilen kitaplık dosyasıyla bit bit aynı.',
+    showMore: 'Daha fazla',
+    slskdDelete: 'Aynı kopyaları sil ({files} · {size})',
+    slskdDeleteTitle: 'Aynı kopyalar silinsin mi?',
+    slskdDeleteBody:
+      'slskd klasöründen kaldırılacak dosyalar: {files} ({size}). Her biri hemen öncesinde yeniden kontrol edilir: değişmemiş ve kitaplık kopyası hâlâ yerinde. Ardından indirmeler devam eder.',
+    slskdDeleteConfirm: 'Sil',
+    slskdCleaned: 'Kaldırılan: {files} · açılan yer: {size}',
+    slskdKeptChanged:
+      'Değiştiği ya da kitaplık kopyası olmadığı için korunan: {files}',
+    checkGone: 'Dosyalar diskten kalktı',
+    checkQueueResumed: 'İndirmeler devam ediyor',
+    checkNavidromeScan: 'Navidrome yeniden taradı',
+    playlistsTitle: 'Yinelenen çalma listeleri',
+    playlistsHint:
+      'Bir liste için iki M3U dosyası; örneğin eski bir sürümün yazdığı yerde kalmış bir dosya. Birleştirme her şarkıyı bir kez, kapağı ve tek dosyayı korur. Özgün dosyalar önce yedeklenir.',
+    playlistsOk: 'Her listenin tek bir M3U dosyası var.',
+    groupReason: {
+      name: 'Aynı ad',
+      songs: 'Aynı şarkılar',
+      manual: 'Sizin seçiminiz',
+      assistant: 'Asistanın seçimi',
+    },
+    songsCount: 'Şarkılar: {count}',
+    hasCover: 'Kapağı var',
+    keeps: 'Korunur',
+    ai: {
+      hint: 'Claude veya ChatGPT gibi bir yapay zekâ asistanının kitaplığınla seninle birlikte ilgilenmesine izin ver: Doctor’ın bulguları, indirmeler, takipler, dönüştürmeler ve iyileştirmeler. Ne istediğini sade bir dille söyle: açıklar, ne yapılacağını önerir, kararı sen verirsin.',
+      status: 'Durum',
+      offHint:
+        'Kapalı. Yardım istediğinde başlat. 2 saat kullanılmazsa ve Downtify yeniden başladığında kendiliğinden durur.',
+      connected: 'Açık · {client} bağlı · {minutes} dk kullanılmazsa durur',
+      waitingForAi:
+        'Açık · bir asistanın bağlanması bekleniyor · {minutes} dk kullanılmazsa durur',
+      start: 'Yapay zekâ yardımcısını başlat',
+      stop: 'Durdur',
+      whoTitle: 'Hangi yapay zekâ uygulamaları bağlanabilir',
+      whoCode:
+        'Bu sunucuya ulaşabilen bir bilgisayardaki Claude Code (terminalde veya Claude masaüstü uygulamasında): ev ağında ya da Tailscale ile.',
+      whoDesktop:
+        'Claude Desktop, küçük bir köprüyle (o bilgisayarda Node.js gerekir).',
+      whoWeb:
+        'Web’de veya telefonda Claude: yalnızca sunucu internetten HTTPS ile erişilebilirse (örneğin Tailscale Funnel veya Cloudflare Tunnel ile).',
+      whoChatgpt:
+        'ChatGPT: geliştirici modu (her planda yok) ve aynı internet erişimi gerekir.',
+      scope:
+        'Doctor’ın her bölümünde (yinelenen çalma listeleri ve şarkılar, yeni Spotify kimliğiyle tekrar inenler, slskd artıkları, Navidrome) ve kitaplığın geri kalanında çalışır: indirme kuyruğu ve başarısız şarkılar, takipler ve eksikleri, dönüştürülecek, yeniden indirilecek, tamamlanacak veya iyileştirilecek şarkıları bulma, çalma listeleri ve müzik çöp kutusu. İstediği zaman bakabilir ve kontroller çalıştırabilir; sen bir öneriyi uygulayana kadar hiçbir şey değişmez.',
+      connectTitle: 'Asistanını bağla',
+      clientCode: 'Claude Code',
+      clientDesktop: 'Claude Desktop',
+      clientOther: 'Diğer uygulamalar',
+      codeHint:
+        'Bunu bir terminalde bir kez çalıştır, sonra Claude Code’u başlat ve aşağıdaki ilk mesajı yapıştır.',
+      desktopHint:
+        'Bunu claude_desktop_config.json dosyasına ekle (Settings › Developer › Edit Config), kaydet ve Claude Desktop’u yeniden başlat.',
+      otherHint:
+        'HTTP üzerinden MCP konuşan her uygulama: ona bu adresi ve başlığı ver.',
+      keyHint:
+        'Anahtar, yardımcıyı her başlattığında değişir ve durdurduğunda çalışmayı bırakır. Kimseyle paylaşma: yardımcı çalıştığı sürece anahtara sahip olan herkes kitaplığını bir yönetici gibi kullanabilir.',
+      copy: 'Kopyala',
+      copied: 'Kopyalandı',
+      copyFailed: 'Kopyalanamadı. Metni seç ve elle kopyala.',
+      firstTitle: 'Asistanına ilk mesaj',
+      firstHint:
+        'Başlamak için bunu yapıştır, sonra ne istediğini kendi sözlerinle söyle.',
+      firstMessage:
+        'Downtify kitaplığımla ilgilenmeme yardım etmek için downtify araçlarını kullan. get_overview ve get_tasks ile başla (eskiyse bir sağlık kontrolü çalıştır), sonra Doctor’ın ne bulduğunu ve başka nelerin ilgi beklediğini sade bir dille anlat: başarısız indirmeler, dönüştürülecek şarkılar, bozuk şarkılar, eksik albümler. Her seferinde bir şeye bak: ne bulduğunu ve ne önerdiğini açıkla. Hiçbir şey uygulama: Downtify’da inceleyebilmem için öneriler yap.',
+      canApply: 'Asistan, sohbette onayladığın değişiklikleri kendisi yapsın',
+      canApplyHint:
+        'Kapalı: Uygula’ya burada sen basarsın. Açık: sohbette evet dediğinde asistan bu değişiklikleri (indirmeler, dönüştürmeler, iyileştirmeler, onarımlar) kendisi yapabilir. Yardımcı her başladığında yeniden kapanır.',
+      suggestionsTitle: 'Asistanın önerileri',
+      none: 'Henüz öneri yok.',
+      decisionMerge: 'Birleştir',
+      decisionApart: 'Farklı listeler',
+      why: 'Neden:',
+      apply: 'Uygula',
+      dismiss: 'Vazgeç',
+      applyAll: 'Tümünü uygula ({count})',
+      clear: 'Bitenleri temizle',
+      state: {
+        queued: 'Sırada',
+        waiting: 'Seni bekliyor',
+        applying: 'Uygulanıyor…',
+        applied: 'Tamam',
+        failed: 'Başarısız',
+      },
+      decisionKeep: 'Bir kopyayı tut',
+      decisionSongsApart: 'Farklı şarkılar',
+      decisionClean: 'Artıkları sil',
+      decisionNavidrome: 'Navidrome’u düzenle',
+      songsTrash:
+        'Diğer kopyalar müzik çöp kutusuna gider ve 30 gün boyunca geri yüklenebilir. Önce listeleri, beğenileri ve takipleri tutulan kopyaya taşınır.',
+      songsForGood:
+        'Müzik çöp kutusu kapalı: diğer kopyalar kalıcı olarak silinir. Önce listeleri, beğenileri ve takipleri tutulan kopyaya taşınır.',
+      slskdSummary:
+        '{count} dosya · {size}, her biri kitaplıktaki bir dosyayla aynı ses',
+      andMore: 've {count} tane daha',
+      ndRemoved: 'Kaldırılır',
+      ndImport:
+        'Ayrıca “Navidrome M3U çalma listelerini içe aktarsın” ayarını açar; böylece Downtify ikinci bir kopya oluşturmaz.',
+      lockedHint:
+        'Bir onarım bu bölümü değiştirdi. Bunları uygulamadan önce kontrolü yeniden çalıştır.',
+      section: {
+        playlists: 'Yinelenen listeler',
+        songs: 'Yinelenen şarkılar',
+        slskd: 'slskd artıkları',
+        navidrome: 'Navidrome',
+        actions: 'Kitaplık görevleri',
+      },
+      action: {
+        download: 'Şarkıları indir ({count})',
+        playlist_missing: 'Bir çalma listesinin eksiklerini indir',
+        wanted: 'Takip edilen sanatçıların eksiklerini indir',
+        watch: 'Bir çalma listesini veya sanatçıyı takip et',
+        check_watch: 'Takipleri şimdi kontrol et ({count})',
+        convert: 'MP3’e dönüştür ({count})',
+        redownload: 'Bozuk şarkıları yeniden indir ({count})',
+        complete_albums: 'Albümleri tamamla ({count})',
+        library_upgrade: 'Kapakları, şarkı sözlerini ve etiketleri iyileştir',
+        youtube_upgrade: 'YouTube indirmelerini iyileştir',
+        low_bitrate: 'Düşük bit hızlı dosyaları değiştir ({count})',
+        loudness: 'Ses yüksekliğini ölç',
+        ratings: 'Puanları Navidrome’a yaz',
+        restore: 'Müzik çöp kutusundan geri yükle ({count})',
+        create_playlist: 'Çalma listesi oluştur',
+        edit_playlist: 'Çalma listesini değiştir ({count})',
+        rename_playlist: 'Çalma listesini yeniden adlandır',
+      },
+      ndKind: {
+        import: 'M3U’dan içe aktarıldı',
+        downtify: 'Downtify’ın kopyası',
+        other: 'Diğer',
+      },
+    },
+    outOfDate: 'Güncel değil',
+    staleHint:
+      'Başka bir bölümdeki onarım burada bulunanları değiştirmiş olabilir. Burada bir şey değiştirmeden önce yeniden kontrol edin.',
+    checkAgain: 'Yeniden kontrol et',
+    coverOf: '{name} kapağı',
+    noCover: 'Kapak yok',
+    decideMerge: 'Birleştir',
+    decideApart: 'Farklı listeler',
+    decideHint: 'Her grup için seçin, sonra hepsini birden uygulayın.',
+    kindLabel: 'Göster',
+    kindAll: 'Tümü',
+    applyCounts: '{merge} birleştirilecek · {apart} ayrı kalacak',
+    applyChanges: 'Değişiklikleri uygula',
+    clearChoices: 'Seçimleri temizle',
+    applyTitle: 'Bu değişiklikler uygulansın mı?',
+    applyBody:
+      '{merge} grup birleştirilir ve {apart} grup ayrı kalır. Özgün M3U dosyaları önce yedeklenir ve Navidrome sonda bir kez yeniden taranır.',
+    appliedMerged: '{count} grup birleştirildi.',
+    appliedApart: '{count} grup ayrı kalıyor ve bir daha listelenmeyecek.',
+    appliedFailed: 'Birleştirilemedi: {names}',
+    playlistsKeptApart:
+      'Farklı liste olarak işaretlediğiniz {count} grup listelenmiyor',
+    folder: {
+      title: 'slskd klasöründe neler var',
+      total: '{files} dosya · {size}',
+      files: '{count} dosya',
+      library: 'Kitaplık şarkıları',
+      libraryHint: 'Depolama sayfasının slskd şarkısı olarak saydığı dosyalar.',
+      leftover: 'Artıklar',
+      leftoverHint:
+        'Yukarıdaki slskd kontrolünün kitaplıkla karşılaştırdığı kopyalar.',
+      unlisted_audio: 'Downtify’ın tanımadığı ses',
+      unlisted_audioHint:
+        'Hiç içe aktarılmamış ya da başarısız bir içe aktarmadan sonra tutulmuş. Kitaplıkta yok ve başka hiçbir yerde sayılmıyor.',
+      other: 'Diğer dosyalar',
+      otherHint: 'Kapaklar, şarkı sözleri ve şarkı olmayan her şey.',
+      otherKinds: 'Türe göre diğer dosyalar:',
+      unlisted_audioList: 'Downtify’ın tanımadığı en büyük ses dosyaları',
+      otherList: 'En büyük diğer dosyalar',
+      units:
+        'Boyutlar 1 GB’ı 1024³ bayt sayar; bazı dosya tarayıcıları 1000³ sayar, bu yüzden aynı klasör orada daha büyük görünebilir.',
+    },
+    badge: {
+      toConvert: '{count} · {size}',
+      notChecked: 'Kontrol edilmedi',
+      allGood: 'Her şey yolunda',
+      toDelete: '{count} silinecek',
+      leftovers: '{size} artık',
+      off: 'Kapalı',
+      unreachable: 'Ulaşılamıyor',
+      toFix: '{count} düzeltilecek',
+      toMerge: '{count} birleştirilecek',
+      toReview: '{count} incelenecek',
+      songsFound: '{count} şarkı',
+    },
+    mergePlan: 'Sonuç: {songs} şarkı. Şarkılarının %{overlap} kadarı ortak.',
+    mergeUnsafe:
+      'Şarkıların yalnızca %{overlap} kadarı eşleşiyor; farklı listeler olabilir. Birleştirilmez.',
+    merge: 'Birleştir',
+    mergeTitle: 'Bu listeler birleştirilsin mi?',
+    mergeBody:
+      '{keeper} tüm {songs} şarkıyı ve kapağı tutacak; diğer dosyalar yedeklendikten sonra kaldırılır.',
+    merged: '{path} artık {songs} şarkı içeriyor.',
+    checkOthersGone: 'Diğer M3U dosyaları kalktı',
+    checkCover: 'Kapak yanında',
+    checkNavidromeOne:
+      'Navidrome bu listeyi bir kez gösteriyor (bulunan: {count})',
+    backupAt: 'Yedek: {path}',
+    manualTitle: 'Listeleri kendin seç',
+    manualHint:
+      'Tek liste olması gereken iki ya da daha fazla M3U dosyası seçin. Yalnızca şarkıların çoğu eşleşirse birleştirilir.',
+    manualFilter: 'Listeleri süz',
+    manualCompare: 'Karşılaştır',
+    navidromeHint:
+      'Navidrome’un ve ona bağlı her uygulamanın gerçekten gösterdikleri.',
+    navidromeOff: 'Navidrome ayarlanmamış.',
+    navidromeDown: 'Navidrome yanıt vermedi.',
+    navidromeNoAdmin:
+      'Doktor’un içe aktarılan listeleri ve dosyalarını görebilmesi için Ayarlar → Navidrome’a bir yönetici girişi ekleyin.',
+    navidromeSummary: 'Çalma listeleri',
+    navidromeCounts:
+      'Yinelenen: {duplicates} · M3U yok: {orphans} · Eksik şarkı: {incomplete}',
+    navidromeFix: 'Düzelt',
+    navidromeFixTitle: 'Navidrome listeleri düzeltilsin mi?',
+    navidromeFixBody:
+      '“kaldırılacak” işaretli listeler silinir ({count}), ardından Navidrome yeniden tarar.',
+    navidromeFixImport:
+      'Downtify ayrıca Navidrome’un içe aktardığı listelerin kendi kopyasını oluşturmayı bırakır.',
+    navidromeSuggestImport:
+      'Navidrome, Downtify’ın M3U dosyalarını (kapaklarıyla) içe aktarıyor ve Downtify aynı listeleri API ile de oluşturuyor; bu yüzden her biri iki kez görünüyor.',
+    reason: {
+      m3u_and_api: 'İçe aktarılan M3U ve Downtify kopyası',
+      imports: 'İki kez içe aktarıldı',
+      api: 'İki kez oluşturuldu',
+      name: 'Aynı ad',
+      orphan: 'M3U dosyası yok',
+    },
+    kind: {
+      import: 'M3U’dan içe aktarıldı',
+      downtify: 'Downtify oluşturdu',
+      other: 'Diğer',
+    },
+    willRemove: 'kaldırılacak',
+    wouldLoseSongs: 'korunur: içe aktarmada olmayan şarkıları var',
+    incomplete:
+      'Navidrome, M3U’daki {m3u} şarkının {songs} tanesini gösteriyor.',
+    incompleteOutside:
+      'Navidrome müzik klasörünün dışındaki şarkılar: {count}.',
+    navidromeSongDupes: 'Navidrome’da yinelenen şarkılar',
+    songDupesCounts:
+      'Birden çok kez listelenen şarkılar: {groups} · fazla kopyalar: {extra} · bir slskd klasöründe: {slskd}',
+    ndRemoved: 'Kaldırılan listeler: {count}',
+    ndRemaining: 'Kalan: yinelenen {duplicates}, M3U yok {orphans}',
+    duplicatesTitle: 'Yinelenen şarkılar',
+    duplicatesHint:
+      'Aynı şarkıyı içeren kitaplık dosyaları. Her kopyayı dinleyin ve en iyisini tutun: diğerlerinin çalma listeleri, beğenileri ve izlemeleri ona geçer; böylece hiçbir şey eksilmez ya da yeniden indirilmez. Gerçekten farklı sürüm olan kopyaların hepsi tutulabilir.',
+    duplicatesExact: 'Aynı dosya',
+    duplicatesLikely: 'Muhtemelen aynı şarkı',
+    duplicatesCounts: 'Şarkılar: {groups} · fazla dosyalar: {files} · {size}',
+    dupeKeep: 'Bu kopyayı tut',
+    dupeIn: 'Bulunduğu listeler: {playlists}',
+    dupeInNone: 'Hiçbir listede değil',
+    dupeTags: 'Etiketler: {title} · {album}',
+    dupeMerge: 'Seçilen kopyayı tut',
+    dupeKeepAll: 'Hepsini tut, farklılar',
+    dupeMergeTitle: 'Yalnızca bu kopya kalsın mı?',
+    dupeMergeBody:
+      '{keep} kalır. Diğer kopyalar ({count}) {where} kaldırılır. Onları kullanan her çalma listesi, beğeni ve izleme artık tuttuğunuzu kullanır; böylece hiçbir şey yeniden indirilmez.',
+    dupeToTrash: '30 günlüğüne müzik çöp kutusuna',
+    dupeForGood: 'kalıcı olarak',
+    dupeMergeConfirm: 'Tut ve diğerlerini kaldır',
+    dupeMerged: 'Tutulan: {keep} · kaldırılan kopyalar: {count}',
+    dupeMergedPlaylists: 'Güncellenen listeler: {playlists}',
+    dupeCheckClean: 'Artık hiçbir şey kaldırılan kopyaları göstermiyor',
+    dupeLeftovers:
+      'Bir şey hâlâ kaldırılan bir kopyayı gösteriyor ({where}). Sağlık kontrolünü yeniden çalıştırın.',
+    dupeFailed: 'Kaldırılmayanlar: {files}',
+    dupeKeptApart: 'Farklı şarkı olarak tutulanlar: {count}',
+    dupeListAgain: 'Yeniden listele',
+    dupeKeptAllDone:
+      'Hepsi tutuldu. Başka bir kopya çıkmadıkça yeniden listelenmezler.',
+    dupeSelectAll: 'Tümünü seç ({count})',
+    dupeSelectHint:
+      'Seçilen grupları tek seferde birleştirin. Her grup seçili kopyasını tutar.',
+    dupeSelectGroup: '{title} seç',
+    dupeSelected: {
+      one: '{count} grup seçildi · kaldırılacak kopyalar: {copies}',
+      other: '{count} grup seçildi · kaldırılacak kopyalar: {copies}',
+    },
+    dupeSelectNone: 'Seçimi temizle',
+    dupeMergeMany: {
+      one: '{count} grubu birleştir',
+      other: '{count} grubu birleştir',
+    },
+    dupeMergeManyTitle: {
+      one: '{count} grup birleştirilsin mi?',
+      other: '{count} grup birleştirilsin mi?',
+    },
+    dupeMergeManyBody:
+      'Her grup seçili kopyasını tutar: sizin seçtiğiniz ya da önerilen kopya. Diğer kopyalar ({copies}) {where} kaldırılır. Onları kullanan her çalma listesi, beğeni ve izleme artık tutulan kopyayı kullanır; böylece hiçbir şey yeniden indirilmez.',
+    dupeMergedMany:
+      'Birleştirilen gruplar: {count} · kaldırılan kopyalar: {copies}',
+    dupeStopped: {
+      one: 'Durduruldu. {count} grup olduğu gibi kaldı.',
+      other: 'Durduruldu. {count} grup olduğu gibi kaldı.',
+    },
+    dupeNotMerged: 'Birleştirilmeyen: {count}',
+    relinkedTitle: 'Yeni bir Spotify kimliğiyle yeniden indirildi',
+    relinkedHint:
+      'Spotify bazen listedeki bir parçayı aynı şarkının başka bir kimliğiyle değiştirir. İzlenen liste de onu yeniden indirir.',
+    relinkedLabel: 'Aynı şarkı, birkaç kimlik',
+    relinkedCounts: 'Şarkılar: {songs} · fazla dosyalar: {extra}',
+    error: {
+      formats_none: 'En az bir biçim seç.',
+      convert_no_ffmpeg:
+        'Sunucuda ffmpeg kurulu değil, bu yüzden hiçbir şey dönüştürülemez.',
+      ai_not_running: 'Yapay zekâ yardımcısı kapalı. Önce başlat.',
+      albums_unreachable:
+        'Ne Deezer’e ne de YouTube Music’e ulaşılabildi: art arda birkaç albüm aranamadı. Sunucunun bağlantısını kontrol edip yeniden deneyin.',
+      doctor_busy: 'Doktor zaten çalışıyor.',
+      broken_no_ffmpeg:
+        'Sunucuda ffmpeg yüklü değil, bu yüzden şarkılar çözülemiyor. Kontrolü kapsamlı seçenek olmadan çalıştırın.',
+      rescan_first:
+        'Başka yerdeki bir onarım bu bölümü değiştirdi. Önce yeniden kontrol edin.',
+      m3u_twice:
+        'Bir liste birleştirilecek iki grupta birden var. Kontrolü yeniden çalıştırın.',
+      doctor_failed: 'Doktor bir hatayla durdu. Sunucu günlüğüne bakın.',
+      queue_busy:
+        'Süren indirmeler zamanında bitmedi. Daha sonra yeniden deneyin.',
+      scan_first: 'Önce kalıntıları yeniden kontrol edin.',
+      m3u_not_found:
+        'Bu M3U dosyası yok. Sağlık kontrolünü yeniden çalıştırın.',
+      m3u_manual: 'Kitaplık’ta oluşturduğunuz listeler birleştirilmez.',
+      need_two: 'En az iki liste seçin.',
+      playlists_differ:
+        'Çok az şarkı eşleşiyor; farklı listeler gibi görünüyor.',
+      not_flagged: 'Önce sağlık kontrolünü yeniden çalıştırın.',
+      dedupe_rescan:
+        'Liste güncel değil. Sağlık kontrolünü yeniden çalıştırın.',
+      dedupe_missing:
+        'Dosyalardan biri yok. Sağlık kontrolünü yeniden çalıştırın.',
+      dedupe_invalid: 'Tutulacak bir kopya seçin.',
+      dedupe_trash:
+        'Müzik çöp kutusu kopyalardan birini alamıyor (klasörü kapsanmıyor ya da çalıyor). Hiçbir şey değiştirilmedi.',
+      dedupe_replacement_pending:
+        'Sesi değiştir hâlâ bu dosyalardan biri üzerinde çalışıyor.',
+      dedupe_twice:
+        'Bir şarkı birleştirilecek iki grupta birden var. Kontrolü yeniden çalıştırın.',
+      dedupe_remove:
+        'Diğer kopyalar kaldırılamadı, bu yüzden hepsi tutuldu. Çalma listeleri, beğenileri ve izlemeleri zaten tutulan kopyayı kullanıyor.',
+      doctor_not_ready: 'Downtify hâlâ başlıyor. Biraz sonra yeniden deneyin.',
+      navidrome_off: 'Navidrome ayarlanmamış.',
+    },
+  },
+  quota: {
+    title: 'Depolama',
+    used: '{used} / {limit} kullanıldı',
+    usedUnlimited: '{used} indirildi',
+    left: '{left} kaldı',
+    unlimited: 'Sınırsız',
+    full: 'Alanın doldu: indirmelerinden bazılarını silene ya da bir yönetici sana daha fazla alan verene kadar yeni indirmeler reddedilir.',
+    fullBadge: 'Alan doldu',
+    groupTitle: 'Depolama kotaları',
+    groupHint:
+      'Her kullanıcının ne kadar indirebileceği. Yöneticiler hiçbir zaman sınırlanmaz. İki kullanıcının indirdiği bir şarkı ikisine de sayılır.',
+    defaultLabel: 'Varsayılan kota',
+    defaultHint:
+      'Kendi kotası olmayan her kullanıcı için. Sınır olmaması için boş bırak.',
+    quotaLabel: 'Depolama kotası',
+    modeDefault: 'Varsayılan',
+    modeUnlimited: 'Sınırsız',
+    modeCustom: 'Özel',
+    modeDefaultHint: 'Varsayılan kotayı izler ({limit}).',
+    modeDefaultNone: 'Varsayılanı izler: sınır yok.',
+    modeUnlimitedHint: 'Bu kullanıcı için sınır yok.',
+    modeCustomHint: 'Kendine ait bir kota, GB cinsinden.',
+    adminHint: 'Yöneticiler hiçbir zaman sınırlanmaz.',
+    usageOf: 'kota {used} / {limit}',
+    resetUsage: 'Kullanımı sıfırla',
+    resetTitle: '{name} kullanımı sıfırlansın mı?',
+    resetBody:
+      'Hangi şarkıları indirdiğini unutur, böylece kullanımı sıfırdan başlar. Hiçbir dosya silinmez, ancak bu şarkıları artık indiren kişi olarak silemez.',
+    resetDone: 'Kullanım sıfırlandı',
+    invalid: '0’dan büyük bir GB değeri gir',
+  },
+  lowBitrate: {
+    title: 'Düşük bit hızı raporu',
+    subtitle:
+      'Bir bit hızının altındaki dosyalar ve onların yerine geçecek daha iyi Soulseek kopyaları.',
+    adminOnly: 'Bunu yalnızca yöneticiler görebilir',
+    howItWorks:
+      'Bir kopyayı onaylayana kadar hiçbir şey değişmez. Bul, Soulseek’te (slskd) arar ve hiçbir şey yazmaz. Değiştir, seçtiğin kopyayı indirir, ona eski dosyanın etiketlerini, kapağını ve şarkı sözlerini verir, tüm çalma listelerini, beğenileri ve puanları ona taşır ve eski dosyayı geri yükleyebileceğin müzik çöp kutusuna koyar.',
+    slskdOff:
+      'Soulseek (slskd) kurulu değil, bu yüzden daha iyi kopya bulunamaz. Ayarlar → Kaynaklar’dan aç.',
+    trashOff:
+      'Bu sunucuda müzik çöp kutusu kapalı. Her değişikliğin geri alınabilmesi için değiştirme ona ihtiyaç duyar.',
+    threshold: 'Dosyaları listele',
+    under: '{kbps} kbps altında',
+    includeLossless: 'Kayıpsız (FLAC) da sun',
+    includeLosslessHint:
+      'Kapalı: yalnızca kayıplı kopyalar (önce MP3 320, 256 kbps ve üzeri). Bir sonraki aramada geçerli olur.',
+    selectShown: 'Gösterilenlerin tümünü seç',
+    findSelected: {
+      one: 'Daha iyi kopya bul ({count})',
+      other: 'Daha iyi kopya bul ({count})',
+    },
+    replaceSelected: {
+      one: '{count} dosyayı değiştir',
+      other: '{count} dosyayı değiştir',
+    },
+    summary: {
+      one: '{kbps} kbps altında {count} dosya · {size}',
+      other: '{kbps} kbps altında {count} dosya · {size}',
+    },
+    empty: '{kbps} kbps altında dosya yok',
+    emptyHint: 'Kitaplıktaki her kayıplı dosya bu bit hızında veya üzerinde.',
+    select: '“{title}” seç',
+    kbps: '{kbps} kbps',
+    sources: {
+      youtube: 'YouTube’dan',
+      'youtube-music': 'YouTube Music’ten',
+      soundcloud: 'SoundCloud’dan',
+      slskd: 'Soulseek’ten',
+      deemix: 'Deemix’ten',
+      folder: 'Bir müzik klasöründen',
+    },
+    states: {
+      queued: 'Bekliyor',
+      downloading: 'İndiriliyor',
+      replacing: 'Değiştiriliyor',
+      done: 'Değiştirildi',
+      error: 'Başarısız',
+    },
+    searching: 'Aranıyor…',
+    searchAgain: 'Yeniden ara',
+    find: 'Bul',
+    replace: 'Değiştir',
+    noneFound: 'Şu anda Soulseek’te daha iyi kopya yok.',
+    candidatesFor: '“{title}” için kopyalar',
+    quality: '{kbps} kbps {format}',
+    qualityVbr: 'VBR ~{kbps} kbps {format}',
+    noBitrate: '{format}, bit hızı belirtilmemiş',
+    best: 'En iyi',
+    peer: '{name} kullanıcısından',
+    queued: {
+      one: 'Kuyruğunda {count}',
+      other: 'Kuyruğunda {count}',
+    },
+    showMore: {
+      one: '{count} tane daha göster',
+      other: '{count} tane daha göster',
+    },
+    finishedTitle: 'Tamamlananlar',
+    finishedHint:
+      'Eski dosyalar müzik çöp kutusunda. Değişikliği geri almak için oradan birini geri yükle.',
+    replacedWith: '{before} → {after} kbps · artık {file}',
+    openTrash: 'Çöp kutusunu aç',
+    clearFinished: 'Bu listeyi temizle',
+    confirmTitle: {
+      one: '{count} dosya değiştirilsin mi?',
+      other: '{count} dosya değiştirilsin mi?',
+    },
+    confirmBody:
+      'Her dosya seçtiğin kopyayla değiştirilir. Eski dosya müzik çöp kutusuna gider, böylece geri yükleyebilirsin.',
+    refused: {
+      one: '{count} dosya başlatılmadı: {reason}',
+      other: '{count} dosya başlatılmadı: {reason}',
+    },
+    panelTitle: 'Düşük bit hızı raporu',
+    panelHint:
+      '256 kbps altındaki dosyaları listele ve onları Soulseek’ten daha iyi kopyalarla, her seferinde bir onayla değiştir.',
+    open: 'Raporu aç',
+    errors: {
+      slskd_off: 'Soulseek (slskd) kapalı veya kurulu değil.',
+      slskd_unreachable: 'Soulseek (slskd) yanıt vermedi.',
+      no_tags: 'Dosyada aranacak başlık veya sanatçı yok.',
+      search_failed: 'Arama başarısız oldu.',
+      search_again: 'Yeniden ara: bu sonuç artık bilinmiyor.',
+      missing: 'Dosya artık kitaplıkta değil.',
+      already_running: 'Bu dosya zaten değiştiriliyor.',
+      trash_off: 'Müzik çöp kutusu kapalı.',
+      trash_refused:
+        'Müzik çöp kutusu bu dosyayı alamıyor (başlık, sanatçı ve albüm ya da bir kimlik gerekir).',
+      enqueue_failed: 'Eş, indirmeyi reddetti.',
+      transfer_failed: 'İndirme eksiksiz gelmedi.',
+      tag_mismatch: 'İndirilen dosya başka bir şarkı.',
+      unreadable: 'İndirilen dosya okunabilir bir ses değil.',
+      length_mismatch: 'İndirilen dosyanın süresi farklı.',
+      not_better: 'İndirilen dosya sendekinden daha iyi değil.',
+      target_exists: 'Yeni adla bir dosya zaten var.',
+      write_failed: 'Yeni kopya yazılamadı.',
+      cancelled: 'Kuyruktan çıkarıldı.',
+      dedupe_replacement_pending:
+        'Bu dosyanın başka bir değiştirmesi henüz bitmedi.',
+      dedupe_missing: 'Değiştirmenin bir dosyası eksik.',
+      dedupe_invalid: 'Değiştirme geçerli değil.',
+      failed: 'Bir şeyler ters gitti.',
+    },
+  },
+  youtubeUpgrade: {
+    title: 'YouTube indirmelerini iyileştir',
+    subtitle:
+      'YouTube’dan gelen şarkıları Soulseek’ten gerçek kaliteli kopyalarla değiştir.',
+    adminOnly: 'Bunu yalnızca yöneticiler görebilir',
+    trueQualityTitle: 'YouTube’un gerçekte verdiği',
+    trueQuality:
+      'YouTube ve YouTube Music yaklaşık 128–160 kbps ses verir. Downtify bunu seçtiğin biçimde, örneğin MP3 320 olarak kaydeder, ama etiket kaynağın sahip olmadığını geri getiremez. Gerçek 320 kbps kopyalar Soulseek’ten gelir.',
+    howItWorks:
+      'Downtify YouTube’dan gelen şarkıları bulur ve kaynağı bilinmeyen eski şarkıların sesini de kontrol eder. Her biri için Soulseek’te (slskd) arar. Bir kopya her kontrolden geçince şarkıyı kendisi değiştirir; eski dosya müzik çöp kutusuna gider ve oradan geri yükleyebilirsin. Soulseek’te güvenilir bir kopya yoksa şarkı YouTube kopyası olarak kalır. Her seferinde bir şarkıyla ilgilenir, kendi indirmelerinin bitmesini bekler ve slskd’yi yormamak için şarkılar arasında ara verir.',
+    slskdOff:
+      'Soulseek (slskd) kurulu değil, bu yüzden hiçbir şey iyileştirilemez. Ayarlar → Ses kaynakları’ndan aç.',
+    trashOff:
+      'Bu sunucuda müzik çöp kutusu kapalı. Her değişikliğin geri alınabilmesi için iyileştirme ona ihtiyaç duyar.',
+    analysisOff:
+      'Bu sunucu dosyaların sesini kontrol edemiyor (ffmpeg eksik), bu yüzden yalnızca Downtify’ın YouTube’dan geldiğini bildiği şarkılar iyileştirilir.',
+    start: 'Başlat',
+    stop: 'Durdur',
+    stopping: 'Duruyor. Hâlâ inen bir şarkı bir sonraki çalışmayı bekler.',
+    nightly: 'Her gece devam et',
+    nightlyHint:
+      'Her gece 3:00’te kalan şarkılardan en fazla 200 tanesini işler.',
+    running: 'Çalışıyor…',
+    idle: 'Çalışmıyor',
+    current: 'Şu an: {file}',
+    waitingForDownloads: 'İndirmelerinin bitmesi bekleniyor',
+    queuePaused: 'Bekliyor: indirme kuyruğun duraklatıldı',
+    openQueue: 'Kuyruğu aç',
+    analysing: 'Kaynağı bilinmeyen şarkılar kontrol ediliyor: {done} / {total}',
+    confirmTitle: 'İyileştirme başlasın mı?',
+    confirmBody:
+      'Bir kopya her kontrolden geçtiğinde şarkılar sormadan değiştirilir. Her eski dosya müzik çöp kutusuna gider, yani geri yükleyebilirsin.',
+    counts: {
+      found: 'Bulunan',
+      waiting: 'Bekleyen',
+      upgraded: 'İyileştirilen',
+      failed: 'YouTube kopyası olarak kalanlar',
+      fine: 'Zaten iyi',
+      missing: 'Kitaplıkta yok',
+    },
+    empty: 'Henüz bir şey bulunmadı',
+    emptyHint:
+      'Başlat’a bas: Downtify önce kitaplığı tarar, sonra iyileştirmeye başlar.',
+    stopped: {
+      unreachable:
+        'Durdu: Downtify slskd’ye ulaşamadı. Çalıştığını kontrol et, sonra Başlat’a bas.',
+      offline:
+        'Durdu: slskd Soulseek ağına bağlı değil. Kendiliğinden yeniden bağlanır; daha sonra yine Başlat’a bas.',
+      not_configured:
+        'Durdu: slskd kurulu değil. Ayarlar → Ses kaynakları altında doldur, sonra Başlat’a bas.',
+    },
+    failedTitle: 'YouTube kopyası olarak kalanlar',
+    failedHint:
+      'Soulseek’te bu şarkılar için yeterince iyi ya da güvenilir bir kopya yoktu, bu yüzden YouTube kopyası olarak kalıyorlar. Kendiliğinden yeniden denenmezler: yeniden aramak istediğinde Yeniden dene’ye bas. Nedene göre gruplanmıştır, neyin yardımcı olabileceğiyle birlikte.',
+    tryAgain: 'Yeniden dene',
+    tryAgainAll: 'Tümünü yeniden dene',
+    noRetry:
+      'Tümünü yeniden dene bu nedeni atlar: yalnızca yeniden denemek işe yaramaz.',
+    retried: {
+      one: '{count} şarkı bir sonraki çalışmada yeniden denenecek.',
+      other: '{count} şarkı bir sonraki çalışmada yeniden denenecek.',
+    },
+    songs: {
+      one: '{count} şarkı',
+      other: '{count} şarkı',
+    },
+    showSongs: 'Şarkıları göster',
+    hideSongs: 'Şarkıları gizle',
+    upgradedTitle: 'Son iyileştirilenler',
+    upgradedHint:
+      'Eski dosyalar müzik çöp kutusunda. İyileştirmeyi geri almak için oradan birini geri yükle.',
+    nowFile: 'artık {file}',
+    openTrash: 'Çöp kutusunu aç',
+    panelTitle: 'YouTube indirmelerini iyileştir',
+    panelHint:
+      'YouTube’dan gelen şarkılar MP3 320 olarak kaydedilse bile aslında yaklaşık 128–160 kbps’tir. Onları otomatik olarak Soulseek’ten gerçek kopyalarla değiştir.',
+    open: 'Aç',
+    queueTitle: 'YouTube indirmeleri iyileştiriliyor',
+    queueLeft: '{total} şarkıdan {left} kaldı',
+    queueNightly: 'YouTube indirmelerini iyileştirme her gece 3:00’te çalışır',
+    reasons: {
+      no_results: 'Kimse paylaşmıyordu',
+      no_match: 'Hiçbir kopya eşleşmedi',
+      weak_match: 'Yalnızca zayıf eşleşmeler',
+      low_confidence: 'Eşleşme yeterince yakın değil',
+      quality_filtered: 'Yeterince iyi kopya yok',
+      not_better: 'Seninkinden iyi kopya yok',
+      search_failed: 'Arama çalışmadı',
+      no_tags: 'Başlık veya sanatçı yok',
+      transfer_failed: 'İndirme bitmedi',
+      tag_mismatch: 'Kopyada yanlış şarkı',
+      length_mismatch: 'Farklı süre',
+      unreadable: 'Okunamayan ses',
+      copy_is_transcode: 'Kopya da düşük kaliteliydi',
+      trash_off: 'Müzik çöp kutusu kapalı',
+      trash_refused: 'Müzik çöp kutusu kabul etmedi',
+      merge_refused: 'Çalma listeleri ve beğeniler taşınamadı',
+      target_exists: 'Yeni ad zaten kullanılıyordu',
+      write_failed: 'Kopya yazılamadı',
+      dedupe_missing: 'Bir dosya eksikti',
+      dedupe_invalid: 'Değiştirme geçerli değildi',
+      dedupe_replacement_pending: 'Başka bir değiştirme sürüyordu',
+      failed: 'Bir şeyler ters gitti',
+    },
+    hints: {
+      no_results:
+        'Arandığında Soulseek’te kimse bu şarkıyı paylaşmıyordu. Nadir şarkılar çoğu zaman orada yoktur; daha sonra yeniden denemek onları bulabilir. Daha uzun bir Normal arama süre sınırı (Ayarlar → İndirmeler ve dosyalar → slskd kalitesi) aramalara daha çok zaman verir.',
+      no_match:
+        'Kopyalar geldi, ama hiçbiri başlık, sanatçı ve süreyle yeterince eşleşmedi. Kitaplıkta şarkının etiketlerini kontrol et; hiçbir ayar bunu değiştirmez. Başka bir sürüm olan kopyalar (mix, edit, live, remix…) bilerek atlanır; böylece yanlış bir sürüm asla şarkının yerine geçmez.',
+      weak_match:
+        'Yalnızca belirsiz adlandırılmış kopyalar bulundu (örneğin dosya adında sanatçı yok), bu yüzden yanlış bir sürüm riskine girmemek için şarkı olduğu gibi bırakıldı. Daha sonra yeniden denemek daha iyi adlandırılmış bir kopya bulabilir.',
+      low_confidence:
+        'Yakın bir kopya çıktı, ama güvenli olacak kadar iyi eşleşmedi (remiks ya da canlı sürüm olabilir). Hiçbir ayar bunu değiştirmez; daha sonra yeniden denemek daha iyi adlandırılmış bir kopya bulabilir.',
+      quality_filtered:
+        'Eşleşen kopyalar bulundu, ama hiçbiri Kaçınılacak biçimler dışında 256 kbps veya üzeri kayıplı bir dosya değildi (Ayarlar → İndirmeler ve dosyalar). Kayıpsız (FLAC) kopyalar burada kullanılmaz.',
+      not_better:
+        'Bulunan hiçbir kopya şarkının gerçek kalitesinden iyi değildi. Ayarları değiştirmek yardımcı olmaz.',
+      search_failed:
+        'slskd aramayı çalıştırmadı ya da süre doldu; çoğu zaman slskd hâlâ Soulseek’e bağlanırken olur. Yeniden dene; daha uzun bir Normal arama süre sınırı (Ayarlar → İndirmeler ve dosyalar → slskd kalitesi) yardımcı olabilir.',
+      no_tags:
+        'Şarkının aranacak başlığı veya sanatçısı yok. Bunları dosyaya ekle, sonra bu grupta Yeniden dene’ye bas. Ayarları değiştirmek yardımcı olmaz.',
+      transfer_failed:
+        'Diğer kullanıcı indirmeyi reddetti ya da indirme eksiksiz gelmedi (insanlar çevrimdışı olur, kuyruklar uzundur). Daha sonra yeniden dene; daha uzun bir Normal arama süre sınırı veya Kuyruk zaman aşımı (Ayarlar → İndirmeler ve dosyalar → slskd kalitesi) yardımcı olabilir.',
+      tag_mismatch:
+        'İndirilen kopyanın etiketleri başka bir şarkıyı gösteriyordu, bu yüzden kullanılmadı. Yeniden denemek başka bir kopya seçebilir.',
+      length_mismatch:
+        'İndirilen kopyanın süresi şarkından farklıydı (çoğu zaman başka bir sürüm), bu yüzden kullanılmadı. Yeniden denemek başka bir kopya seçebilir.',
+      unreadable:
+        'İndirilen kopya okunabilir ses değildi. Yeniden denemek başka bir kopya seçebilir.',
+      copy_is_transcode:
+        'Kopya 320 kbps diyordu, ama sesi onun da düşük kaliteli sesten yapıldığını gösterdi, bu yüzden kullanılmadı. Yeniden denemek gerçek bir kopya bulabilir.',
+      trash_off:
+        'Müzik çöp kutusu kapalıydı. Sunucuda aç, sonra Yeniden dene’ye bas.',
+      trash_refused:
+        'Müzik çöp kutusu bu şarkıyı alamıyor: başlık, sanatçı ve albüm ya da bir kimlik gerekir. Etiketleri düzelt, sonra Yeniden dene’ye bas.',
+      merge_refused:
+        'Çalma listeleri, beğeniler ve puanlar yeni kopyaya taşınamadı, bu yüzden dosyan korundu. Yeniden dene’ye bas; tekrar ederse Doktor’u çalıştır.',
+      target_exists:
+        'Yeni kopyanın adıyla bir dosya zaten vardı, bu yüzden dosyan korundu. O dosyayı taşı, sonra Yeniden dene’ye bas.',
+      write_failed:
+        'Yeni kopya yazılamadı (disk dolu ya da klasör salt okunur olabilir). Müzik klasörünü kontrol et, sonra Yeniden dene’ye bas.',
+      dedupe_missing:
+        'Değiştirme sırasında dosyalardan biri artık yoktu. Yeniden dene’ye bas.',
+      dedupe_invalid: 'Değiştirme geçerli değildi. Yeniden dene’ye bas.',
+      dedupe_replacement_pending:
+        'Bu şarkının başka bir değiştirmesi bitmemişti. Bitince Yeniden dene’ye bas.',
+      failed:
+        'Beklenmedik bir şey ters gitti. Yeniden dene’ye bas; ayrıntılar sunucu günlüğünde.',
+    },
+    rechecking: 'Yeniden denetleniyor…',
+    tried:
+      'slskd kopyası yok, {date} tarihinde denendi, ayarlar: {formats}, {kbps} kbps ve üstü, süre {seconds} sn veya %{percent} içinde (miksler %{mix})',
+    triedNoSettings:
+      'slskd kopyası yok, {date} tarihinde denendi. O zaman ayarlar kaydedilmiyordu.',
+    otherSettings: 'Şimdikinden farklı ayarlar',
+    listCut: 'Yalnızca ilk {count} şarkı listeleniyor.',
+    recheck: {
+      title: 'slskd kopyası olmayan şarkıları yeniden denetle',
+      hint: 'Yeterince iyi kopyası olmayan şarkıları, şu anki ayarlarınla Soulseek’te yeniden arar. Düğmeye basmadıkça hiçbir şey yeniden denetlenmez.',
+      all: 'Hepsi',
+      before: 'Bir tarihten önce denenenler',
+      different: 'Şimdikinden farklı ayarlarla denenenler',
+      unknown: {
+        one: '{count} şarkı, Downtify ayarları kaydetmeye başlamadan önce denendi; bu yüzden bu seçime girmiyor.',
+        other:
+          '{count} şarkı, Downtify ayarları kaydetmeye başlamadan önce denendi; bu yüzden bu seçime girmiyor.',
+      },
+      whatCounts:
+        'Burada sayılanlar: Kaçınılacak biçimler ve süre toleransları. Bu görev, slskd en düşük bit hızın ne olursa olsun her zaman en az 256 kbps ister.',
+      button: {
+        one: '{count} şarkıyı yeniden denetle',
+        other: '{count} şarkıyı yeniden denetle',
+      },
+      dateLabel: 'Şu tarihten önce denenenler',
+      running: 'Bir yeniden denetim sürüyor.',
+      queued: 'Bir yeniden denetim sırasını bekliyor.',
+    },
+    errors: {
+      slskd_off:
+        'Soulseek (slskd) kapalı veya kurulu değil. Ayarlar → Ses kaynakları’ndan aç.',
+      trash_off: 'Bu sunucuda müzik çöp kutusu kapalı.',
+      library_only:
+        'Yalnızca kitaplık modu açık, bu yüzden hiçbir şey indirilemez.',
+      not_ready: 'Downtify hâlâ başlıyor. Birazdan yeniden dene.',
+      bad_date: 'Önce bir tarih seç.',
+      nothing_to_recheck:
+        'Bu seçime uyan şarkı yok, bu yüzden hiçbir şey başlatılmadı.',
+      recheck_running: 'Bir yeniden kontrol zaten çalışıyor.',
+      failed: 'Bir şeyler ters gitti.',
+    },
   },
 }

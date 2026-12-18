@@ -11,18 +11,22 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import api, recognition_routes
+from . import recognition_routes
 from .ai_guard import AIGuard, normalized
-from .library_catalog import list_library_entries
+from .library.catalog import list_library_entries
+from .library.metadata import read_audio_metadata
+from .services import access, state as app_state
+from .services.state import state
+from .web.deps import request_is_admin, request_user_id
 
 router = APIRouter(prefix='/api/v1/music')
 _scan_tasks: set[int] = set()
 
 
 def engine() -> AIGuard:
-    if api.state.ai_guard is None:
+    if state.ai_guard is None:
         raise HTTPException(503, 'AI Music Guard is not ready')
-    return api.state.ai_guard
+    return state.ai_guard
 
 
 class CheckInput(BaseModel):
@@ -60,22 +64,22 @@ def settings(request: Request) -> dict[str, Any]:
     guard = engine()
     return {
         **guard.store.policy(),
-        'overrides': guard.store.overrides(api.request_user_id(request)),
+        'overrides': guard.store.overrides(request_user_id(request)),
     }
 
 
 @router.put('/ai-settings')
 def set_settings(payload: PolicyInput, request: Request) -> dict[str, Any]:
-    if not api.request_is_admin(request):
+    if not request_is_admin(request):
         raise HTTPException(403, 'This needs an admin')
     return engine().store.set_policy(payload.model_dump())
 
 
 def file_song(file: str, request: Request) -> dict[str, Any]:
     path = recognition_routes.library_file(file, request)
-    tags = api.read_audio_metadata(path)
+    tags = read_audio_metadata(path)
     private_key = hashlib.sha256(
-        f'{api.request_user_id(request)}:{file}:{path.stat().st_size}'.encode()
+        f'{request_user_id(request)}:{file}:{path.stat().st_size}'.encode()
     ).hexdigest()
     return {
         'name': tags.get('title') or path.stem,
@@ -99,7 +103,7 @@ async def check(payload: CheckInput, request: Request) -> dict[str, Any]:
     return await asyncio.to_thread(
         guard.assess,
         song,
-        api.request_user_id(request),
+        request_user_id(request),
         fetch=not bool(payload.file),
         force=payload.recheck,
     )
@@ -107,7 +111,7 @@ async def check(payload: CheckInput, request: Request) -> dict[str, Any]:
 
 @router.get('/ai-status/{assessment_id}')
 def status(assessment_id: str, request: Request) -> dict[str, Any]:
-    guard, user_id = engine(), api.request_user_id(request)
+    guard, user_id = engine(), request_user_id(request)
     if not guard.store.visible(assessment_id, user_id):
         raise HTTPException(404, 'Assessment not found')
     result = guard.store.assessment(assessment_id, user_id, fresh=False)
@@ -118,9 +122,9 @@ def status(assessment_id: str, request: Request) -> dict[str, Any]:
 
 @router.post('/ai-feedback')
 def feedback(payload: FeedbackInput, request: Request) -> dict[str, Any]:
-    guard, user_id = engine(), api.request_user_id(request)
+    guard, user_id = engine(), request_user_id(request)
     if payload.global_rule:
-        if not api.request_is_admin(request):
+        if not request_is_admin(request):
             raise HTTPException(403, 'This needs an admin')
         rule_user = 0
     else:
@@ -156,7 +160,7 @@ def feedback(payload: FeedbackInput, request: Request) -> dict[str, Any]:
 
 
 async def run_scan(job: dict[str, Any], request: Request) -> None:
-    user_id = api.request_user_id(request)
+    user_id = request_user_id(request)
     guard = engine()
     try:
         for index in range(job['progress'], len(job['files'])):
@@ -191,7 +195,7 @@ async def run_scan(job: dict[str, Any], request: Request) -> None:
 
 @router.post('/library/ai-scan', status_code=202)
 async def scan(payload: ScanInput, request: Request) -> dict[str, Any]:
-    guard, user_id = engine(), api.request_user_id(request)
+    guard, user_id = engine(), request_user_id(request)
     if user_id in _scan_tasks:
         raise HTTPException(
             409, 'A library scan is already running for this account'
@@ -206,8 +210,8 @@ async def scan(payload: ScanInput, request: Request) -> dict[str, Any]:
         else:
             entries = await asyncio.to_thread(
                 list_library_entries,
-                api.library_context(),
-                allowed_keys=api.allowed_entry_keys(request),
+                app_state.library_context(),
+                allowed_keys=access.allowed_entry_keys(request),
             )
             job = {
                 'id': uuid.uuid4().hex,
@@ -225,7 +229,7 @@ async def scan(payload: ScanInput, request: Request) -> dict[str, Any]:
             }
         job['total'] = len(job['files'])
         guard.store.save_scan(job, user_id)
-        api.spawn_task(run_scan(job, request), name=f'ai-scan-{job["id"]}')
+        app_state.spawn_task(run_scan(job, request), name=f'ai-scan-{job["id"]}')
     except BaseException:
         _scan_tasks.discard(user_id)
         raise
@@ -234,7 +238,7 @@ async def scan(payload: ScanInput, request: Request) -> dict[str, Any]:
 
 @router.get('/library/ai-scan/{job_id}')
 def scan_status(job_id: str, request: Request) -> dict[str, Any]:
-    job = engine().store.scan(job_id, api.request_user_id(request))
+    job = engine().store.scan(job_id, request_user_id(request))
     if job is None:
         raise HTTPException(404, 'Scan not found')
     return {key: value for key, value in job.items() if key != 'files'}

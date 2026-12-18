@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .sqlite_utils import connect_sqlite
+from .core.db.sqlite_utils import connect_sqlite
 
 ACTIVE = ('queued', 'running')
 
