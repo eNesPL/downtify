@@ -65,7 +65,7 @@ jobs:
           smoke_root=$(mktemp -d)
           mkdir -p "$smoke_root/data" "$smoke_root/downloads"
           chmod 0777 "$smoke_root/data" "$smoke_root/downloads"
-          trap 'docker logs downtify-smoke || true; docker rm -fv downtify-smoke || true; rm -rf "$smoke_root"' EXIT
+          trap 'docker logs downtify-smoke || true; docker rm -fv downtify-smoke || true; sudo rm -rf "$smoke_root" || rm -rf "$smoke_root" || true' EXIT
           docker run --rm --user 1000:1000 --entrypoint python downtify:smoke -c \
             'import main, shutil; from downtify import ai_guard, recognition; assert shutil.which("fpcalc"); assert shutil.which("ffmpeg")'
           docker run -d --name downtify-smoke --user 1000:1000 \
